@@ -1,0 +1,78 @@
+name: Verify LabTrace
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      live_geniffy:
+        description: Run the live Geniffy round-trip and separate-session product tests
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    name: Backend API tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+          cache: pip
+          cache-dependency-path: backend/requirements.txt
+      - run: python -m pip install -r backend/requirements.txt
+      - run: python -m pytest -q
+        working-directory: backend
+
+  frontend:
+    name: Frontend type check and build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run build
+
+  live-geniffy:
+    name: Live Geniffy eligibility evidence
+    if: ${{ github.event_name == 'workflow_dispatch' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch) && inputs.live_geniffy }}
+    needs: [backend, frontend]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - run: python -m pip install -r backend/requirements.txt
+      - name: Verify save, return, retrieve and continue
+        working-directory: backend
+        env:
+          GENIFFY_API_KEY: ${{ secrets.GENIFFY_API_KEY }}
+          LABTRACE_LIVE_GENIFFY: '1'
+        run: |
+          if [ -z "$GENIFFY_API_KEY" ]; then
+            echo "::error::Add the repository Actions secret GENIFFY_API_KEY before requesting the live check."
+            exit 1
+          fi
+          python -m pytest -q -rs tests/test_live_memory.py
