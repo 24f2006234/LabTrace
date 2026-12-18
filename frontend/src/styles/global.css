@@ -215,16 +215,20 @@ aside a:hover,
   min-height: 32px;
 }
 .logo {
-  font-weight: 760;
-  letter-spacing: -0.055em;
-  font-size: 24px;
-  gap: 8px;
-  color: var(--ink);
-  line-height: 1;
+  display: inline-grid;
+  grid-template-columns: 440fr 1498fr;
+  gap: 3.8%;
+  width: 154px;
 }
 .logo img {
-  width: 34px;
-  height: 36px;
+  width: 100%;
+  height: auto;
+}
+.dark .logo img:first-child {
+  filter: brightness(1.55);
+}
+.dark .logo img:last-child {
+  filter: brightness(0) invert(1);
 }
 .landing {
   background: var(--surface);
@@ -1121,11 +1125,7 @@ progress {
     padding: 7px 10px;
   }
   .logo {
-    font-size: 21px;
-    gap: 5px;
-  }
-  .logo img {
-    width: 29px;
+    width: 132px;
   }
   .preview {
     width: 92%;

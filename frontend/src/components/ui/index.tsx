@@ -10,8 +10,8 @@ export { Button as B };
 export function Logo() {
   return (
     <Link className="logo" to="/">
-      <img alt="" src="/mark.svg" />
-      LabTrace
+      <img alt="" src="/mark.svg" width="440" height="392" />
+      <img alt="LabTrace" src="/wordmark.svg" width="1498" height="285" />
     </Link>
   );
 }

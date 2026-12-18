@@ -43,10 +43,7 @@
     padding-inline: 8px;
   }
   .site .mast .logo {
-    font-size: 18px;
-  }
-  .site .mast .logo img {
-    width: 24px;
+    width: 110px;
   }
 }
 .site .measure,
@@ -66,14 +63,6 @@
 }
 .site header {
   height: 80px;
-}
-.site .mast .logo {
-  color: var(--headline);
-  letter-spacing: -0.045em;
-  font-weight: 690;
-}
-.dark .site .mast .logo img {
-  filter: brightness(1.4);
 }
 .site .mast nav button,
 .site .mast nav a,
@@ -529,9 +518,6 @@
   }
   .leadActions > :is(a, button):last-child {
     font-size: 12px;
-  }
-  .site header .logo {
-    font-size: 20px;
   }
 }
 
