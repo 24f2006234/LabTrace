@@ -11,7 +11,7 @@ from sqlalchemy.orm import Session
 
 from .config import settings
 from .database import get_db
-from .models import LoginSession, User, utcnow
+from .models import AccountSettings, LoginSession, User, utcnow
 
 COOKIE = "labtrace_session"
 passwords = PasswordHash.recommended()
@@ -24,10 +24,15 @@ def token_hash(token: str) -> str:
     return hmac.new(SIGNING_KEY, token.encode(), hashlib.sha256).hexdigest()
 
 
+def enabled(db, user):
+    settings = db.get(AccountSettings, user.id)
+    return not settings or settings.active
+
+
 def current_user(db: Db, labtrace_session: Annotated[str | None, Cookie()] = None):
     login = db.get(LoginSession, token_hash(labtrace_session)) if labtrace_session else None
     user = db.get(User, login.user_id) if login and login.expires_at.replace(tzinfo=utcnow().tzinfo) > utcnow() else None
-    if not user:
+    if not user or not enabled(db, user):
         raise HTTPException(401, "Sign in to LabTrace.")
     return user
 

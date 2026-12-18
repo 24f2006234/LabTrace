@@ -1,7 +1,7 @@
 from fastapi import HTTPException
 from sqlalchemy import select
 
-from ..models import Equipment, Incident, Laboratory, TroubleshootingSession
+from ..models import ArchivedAsset, Equipment, Incident, Laboratory, TroubleshootingSession
 
 
 def labs(db, user):
@@ -10,6 +10,11 @@ def labs(db, user):
 
 def assets(db, user):
     return select(Equipment).join(Laboratory).where(Laboratory.organisation_id == user.organisation_id)
+
+
+def archived_assets(db, user):
+    return set(db.scalars(select(ArchivedAsset.equipment_id).where(
+        ArchivedAsset.equipment_id.in_(assets(db, user).with_only_columns(Equipment.id)))))
 
 
 def incidents(db, user, *, personal=True):
@@ -54,7 +59,7 @@ def asset_view(record):
 
 
 def incident_view(record):
-    return export(record, "id", "equipment_id", "symptoms", "category", "severity", "status", "created_at", "resolved_at")
+    return export(record, "id", "user_id", "equipment_id", "symptoms", "category", "severity", "status", "created_at", "resolved_at")
 
 
 def outcome_view(record):

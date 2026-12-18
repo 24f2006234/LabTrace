@@ -1,64 +1,202 @@
-import { lazy, StrictMode, Suspense, useEffect, useState, type FormEvent } from 'react'
-import { createRoot } from 'react-dom/client'
-import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom'
-import { ArrowRight, Monitor, ShieldCheck } from 'lucide-react'
-import { Brand, Shell } from './layouts/Shell'
-import { IncidentPage, Incidents, Maintenance, Report } from './pages/Incidents'
-import { MemoryPage, SettingsPage } from './pages/Memory'
-import { Pending } from './components/ui'
-import { ApiError, api, errorMessage } from './services/api'
-import type { User } from './types'
-import './styles.css'
-
-const Overview = lazy(() => import('./pages/Operations').then(page => ({ default: page.Overview })))
-const FloorPlan = lazy(() => import('./pages/Operations').then(page => ({ default: page.FloorPlan })))
-const EquipmentList = lazy(() => import('./pages/Operations').then(page => ({ default: page.EquipmentList })))
-const EquipmentPage = lazy(() => import('./pages/Operations').then(page => ({ default: page.EquipmentPage })))
-
-function SignIn({ onUser }: { onUser: (user: User) => void }) {
-  const [role, setRole] = useState('student')
-  const [password, setPassword] = useState('')
-  const [error, setError] = useState('')
-  const [busy, setBusy] = useState(false)
-  async function submit(event: FormEvent) {
-    event.preventDefault(); setBusy(true); setError('')
-    try { onUser(await api<User>('/auth/login', 'POST', { username: role, password })) }
-    catch (failure) { setError(errorMessage(failure)) }
-    finally { setBusy(false) }
+import { createRoot } from "react-dom/client";
+import { lazy, Suspense, useEffect, Component, type ReactNode } from "react";
+import {
+  BrowserRouter,
+  Route,
+  Routes,
+  useLocation,
+  Navigate,
+} from "react-router-dom";
+import {
+  QueryClient,
+  QueryClientProvider,
+  useQuery,
+} from "@tanstack/react-query";
+import { MotionConfig } from "motion/react";
+import { Toaster } from "sonner";
+import { live } from "./services/api";
+import { refresh, useLab, useStore } from "./stores/workspace";
+import { Shell, Missing, allowed } from "./layouts/Shell";
+import "@fontsource-variable/inter";
+import "@fontsource/jetbrains-mono";
+import "./styles/global.css";
+const Landing = lazy(() =>
+    import("./pages/Public").then((m) => ({ default: m.Landing })),
+  ),
+  Auth = lazy(() =>
+    import("./pages/Public").then((m) => ({ default: m.Auth })),
+  ),
+  Assets = lazy(() => import("./pages/Assets")),
+  Cases = lazy(() => import("./pages/Cases")),
+  Memory = lazy(() => import("./pages/Memory")),
+  Analyzer = lazy(() => import("./features/ai/Analyzer")),
+  Intelligence = lazy(() => import("./features/ai/Intelligence")),
+  Operations = lazy(() => import("./pages/Operations")),
+  Admin = lazy(() => import("./pages/Admin")),
+  Comparison = lazy(() => import("./pages/Comparison"));
+const client = new QueryClient();
+const authRoutes = [
+  "sign-in",
+  "demo",
+  "register",
+  "forgot-password",
+  "reset-password",
+];
+class Boundary extends Component<{ children: ReactNode }> {
+  state = { error: false };
+  static getDerivedStateFromError() {
+    return { error: true };
   }
-  return <main className="signin"><div className="signin-frame">
-    <section className="signin-identity"><Brand/><div><div className="eyebrow">Laboratory operations</div><h1>Every failure teaches the next user.</h1><p>Find your workstation, troubleshoot an issue, and preserve what worked for the next person.</p></div><div className="signin-meta"><Monitor size={17}/> Synthetic laboratory demo</div></section>
-    <section className="signin-form"><ShieldCheck className="sign-icon" size={26}/><h2>Sign in to LabTrace</h2><p>Use a seeded account to enter the operations console.</p><form className="stack" onSubmit={submit}>
-      <label>Demo account<select value={role} onChange={event => setRole(event.target.value)}><option value="student">Student</option><option value="technician">Technician</option><option value="admin">Administrator</option></select></label>
-      <label>Password<input autoComplete="current-password" type="password" value={password} onChange={event => setPassword(event.target.value)} required/></label>
-      {error && <Pending error={error}/>}<button className="button primary" disabled={busy}>{busy ? 'Signing in…' : 'Sign in'}<ArrowRight size={16}/></button>
-    </form><small className="demo-hint">Demo password <code>LabTrace-Demo2026!</code></small></section>
-  </div></main>
+  render() {
+    return this.state.error ? (
+      <div className="auth">
+        <h1>Unable to load this view</h1>
+        <button onClick={() => location.reload()}>Retry</button>
+        <a href="/">Home</a>
+      </div>
+    ) : (
+      this.props.children
+    );
+  }
 }
-
 function App() {
-  const [user, setUser] = useState<User | null | undefined>()
-  const [error, setError] = useState('')
-  const location = useLocation()
+  const { user, theme, landingTheme, online, loadError } = useLab(),
+    { pathname: p, search } = useLocation();
+  const activeTheme =
+    p === "/" || authRoutes.includes(p.slice(1)) ? landingTheme : theme;
+  const { isLoading, isError, refetch } = useQuery({
+    queryKey: ["workspace"],
+    queryFn: async () => {
+      await refresh();
+      return true;
+    },
+    enabled:
+      live &&
+      p !== "/" &&
+      p !== "/comparison" &&
+      !authRoutes.includes(p.slice(1)),
+    refetchInterval: 60000,
+    retry: false,
+    networkMode: "always",
+  });
   useEffect(() => {
-    const controller = new AbortController()
-    api<User>('/auth/me', 'GET', undefined, controller.signal).then(setUser).catch(failure => {
-      if (controller.signal.aborted) return
-      if (failure instanceof ApiError && failure.status === 401) setUser(null)
-      else setError(errorMessage(failure))
-    })
-    return () => controller.abort()
-  }, [])
-  if (user === undefined) return <main className="startup"><Pending error={error}/>{error && <button className="button" onClick={() => window.location.reload()}>Retry connection</button>}</main>
-  if (!user) return <SignIn onUser={setUser}/>
-  return <Suspense fallback={<main className="startup"><Pending/></main>}><Routes location={location}><Route element={<Shell user={user} onLogout={() => setUser(null)}/>}>
-    <Route index element={<Overview/>}/><Route path="laboratories" element={<FloorPlan/>}/>
-    <Route path="equipment" element={<EquipmentList/>}/><Route path="equipment/:id" element={<EquipmentPage key={location.pathname}/>}/>
-    <Route path="incidents" element={<Incidents/>}/><Route path="incidents/new" element={<Report key={location.search}/>}/>
-    <Route path="incidents/:id" element={<IncidentPage key={location.pathname}/>}/><Route path="maintenance" element={<Maintenance/>}/>
-    <Route path="memory" element={<MemoryPage/>}/><Route path="settings" element={<SettingsPage/>}/>
-    <Route path="*" element={<Navigate to="/" replace/>}/>
-  </Route></Routes></Suspense>
+    const mq = matchMedia("(prefers-color-scheme: dark)"),
+      apply = () =>
+        document.documentElement.classList.toggle(
+          "dark",
+          activeTheme === "dark" || (activeTheme === "system" && mq.matches),
+        ),
+      network = () => useStore.setState({ online: navigator.onLine });
+    apply();
+    mq.addEventListener("change", apply);
+    window.addEventListener("online", network);
+    window.addEventListener("offline", network);
+    return () => {
+      mq.removeEventListener("change", apply);
+      window.removeEventListener("online", network);
+      window.removeEventListener("offline", network);
+    };
+  }, [activeTheme]);
+  useEffect(() => {
+    if (!location.hash) window.scrollTo(0, 0);
+  }, [p]);
+  const skeleton = (
+    <div className="skeleton" role="status">
+      Loading LabTrace…
+    </div>
+  );
+  if (isLoading) return skeleton;
+  if (
+    (isError || loadError) &&
+    p !== "/demo" &&
+    p !== "/" &&
+    p !== "/comparison"
+  )
+    return (
+      <main className="auth">
+        <p role="alert">{loadError}</p>
+        <button onClick={() => refetch()}>Retry loading records</button>
+        <a href="/demo">Open isolated demo</a>
+      </main>
+    );
+  const groups = [
+    [Assets, "laboratories", "equipment", "scan"],
+    [Cases, "incidents"],
+    [Memory, "troubleshooting", "memory", "knowledge"],
+    [Analyzer, "analyzer"],
+    [Intelligence, "root-cause", "collective"],
+    [Operations, "dashboard", "maintenance"],
+    [Admin, "analytics", "settings", "users", "notifications"],
+  ] as const;
+  return (
+    <Boundary key={p}>
+      <Toaster richColors />
+      {!online && (
+        <p role="status" className="offline">
+          {live
+            ? "Offline · Server actions unavailable"
+            : "Offline · Local records available, memory retrieval paused"}
+        </p>
+      )}
+      <Suspense fallback={skeleton}>
+        <Routes>
+          <Route path="/" element={<Landing />} />
+          <Route path="/comparison" element={<Comparison />} />
+          {authRoutes.map((x) => (
+            <Route key={x} path={x} element={<Auth />} />
+          ))}
+          <Route
+            element={
+              user ? (
+                <Shell key={user.id} />
+              ) : (
+                <Navigate
+                  replace
+                  to={"/sign-in?next=" + encodeURIComponent(p + search)}
+                />
+              )
+            }
+          >
+            {groups.map(([Page, ...names]) =>
+              names.map((n) => (
+                <Route
+                  key={n}
+                  path={
+                    n +
+                    ([
+                      "laboratories",
+                      "equipment",
+                      "incidents",
+                      "memory",
+                      "troubleshooting",
+                    ].includes(n)
+                      ? "/:id?"
+                      : "")
+                  }
+                  element={
+                    user && allowed(n, user.role) ? (
+                      <Page />
+                    ) : (
+                      <Missing denied />
+                    )
+                  }
+                />
+              )),
+            )}
+            <Route path="unauthorized" element={<Missing denied />} />
+          </Route>
+          <Route path="*" element={<Missing />} />
+        </Routes>
+      </Suspense>
+    </Boundary>
+  );
 }
-
-createRoot(document.getElementById('root')!).render(<StrictMode><BrowserRouter><App/></BrowserRouter></StrictMode>)
+createRoot(document.getElementById("root")!).render(
+  <QueryClientProvider client={client}>
+    <MotionConfig reducedMotion="user">
+      <BrowserRouter>
+        <App />
+      </BrowserRouter>
+    </MotionConfig>
+  </QueryClientProvider>,
+);

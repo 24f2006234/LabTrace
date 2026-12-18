@@ -5,10 +5,10 @@ from fastapi import APIRouter, Cookie, HTTPException, Response
 from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 
-from ..auth import Actor, COOKIE, DUMMY_HASH, Db, passwords, public_user, require, sign_in, token_hash
-from ..models import Equipment, Incident, Laboratory, LoginSession, MemoryEvent, TroubleshootingOutcome, TroubleshootingSession, User, utcnow
+from ..auth import Actor, COOKIE, DUMMY_HASH, Db, enabled, passwords, public_user, require, sign_in, token_hash
+from ..models import Equipment, Incident, IncidentDetails, Laboratory, LoginSession, MemoryEvent, TroubleshootingOutcome, TroubleshootingSession, User, utcnow
 from ..schemas import EquipmentInput, HealthUpdate, IncidentInput, Login
-from ..services import access
+from ..services import access, workspace
 
 router = APIRouter()
 
@@ -17,7 +17,7 @@ router = APIRouter()
 def login(body: Login, db: Db, response: Response):
     user = db.scalar(select(User).where(User.username == body.username.lower()))
     valid = passwords.verify(body.password, user.password_hash if user else DUMMY_HASH)
-    if not user or not valid:
+    if not user or not valid or not enabled(db, user):
         raise HTTPException(401, "Incorrect username or password.")
     sign_in(db, user, response)
     return public_user(user)
@@ -72,7 +72,7 @@ def asset_detail(asset_id: str, db: Db, user: Actor):
 @router.post("/laboratories/{lab_id}/equipment", status_code=201)
 def create_equipment(lab_id: str, body: EquipmentInput, db: Db, user: Actor):
     require(user, "admin")
-    access.matching(db, access.labs(db, user), Laboratory, lab_id)
+    workspace.active_lab(db, user, lab_id)
     asset = Equipment(laboratory_id=lab_id, **body.model_dump())
     db.add(asset)
     try:
@@ -85,24 +85,33 @@ def create_equipment(lab_id: str, body: EquipmentInput, db: Db, user: Actor):
 @router.patch("/equipment/{asset_id}/status")
 def set_health(asset_id: str, body: HealthUpdate, db: Db, user: Actor):
     require(user, "technician", "admin")
-    asset = access.equipment(db, user, asset_id)
+    asset = workspace.active_asset(db, user, asset_id)
     asset.status = body.status
     db.commit()
     return access.asset_view(asset)
 
 
 @router.get("/incidents")
-def list_incidents(db: Db, user: Actor, lab_id: str | None = None):
+def list_incidents(db: Db, user: Actor, lab_id: str | None = None, offset: int = 0):
     query = access.incidents(db, user)
     if lab_id:
         query = query.where(Equipment.laboratory_id == lab_id)
-    return [access.incident_view(row) for row in db.scalars(query.order_by(Incident.created_at.desc()).limit(100))]
+    return [access.incident_view(row) for row in db.scalars(query.order_by(Incident.created_at.desc(), Incident.id).offset(max(0, offset)).limit(100))]
 
 
 @router.post("/incidents", status_code=201)
 def create_incident(body: IncidentInput, db: Db, user: Actor):
-    asset = access.equipment(db, user, body.equipment_id)
-    incident = Incident(user_id=user.id, **body.model_dump())
+    asset = workspace.active_asset(db, user, body.equipment_id)
+    incident = Incident(user_id=user.id, **body.model_dump(exclude={"details"}))
+    if body.details:
+        if body.details.category == "Safety":
+            incident.status = "escalated"
+            incident.category = "other"
+        if body.details.critical:
+            incident.severity = "high"
+        db.add(incident)
+        db.flush()
+        db.add(IncidentDetails(incident_id=incident.id, details=body.details.model_dump(mode="json")))
     if asset.status == "operational":
         asset.status = "attention"
     db.add(incident)
@@ -148,7 +157,8 @@ def resolve(incident_id: str, db: Db, user: Actor):
 
 @router.get("/dashboard/stats")
 def dashboard(db: Db, user: Actor, lab_id: str | None = None):
-    cards = list_assets(db, user, lab_id)
+    archived = access.archived_assets(db, user)
+    cards = [r for r in list_assets(db, user, lab_id) if r["id"] not in archived]
     reports = list_incidents(db, user, lab_id)
     distribution = Counter(asset["status"] for asset in cards)
     statuses = access.incidents(db, user).with_only_columns(Incident.status, func.count()).group_by(Incident.status)
@@ -177,9 +187,10 @@ def maintenance_queue(db: Db, user: Actor, lab_id: str | None = None):
     ).where(verified).group_by(Incident.equipment_id, Incident.category).having(func.count() > 1)
     if lab_id:
         recurring_query = recurring_query.where(Equipment.laboratory_id == lab_id)
+    archived = access.archived_assets(db, user)
     open_rows = [row for row in reports if row["status"] != "resolved"]
     open_rows.sort(key=lambda row: (row["status"] != "escalated", {"high": 0, "medium": 1, "low": 2}[row["severity"]]))
     return {"incidents": open_rows,
-            "equipment": [asset for asset in list_assets(db, user, lab_id) if asset["status"] != "operational"],
+            "equipment": [asset for asset in list_assets(db, user, lab_id) if asset["status"] != "operational" and asset["id"] not in archived],
             "recurring": [{"equipment_id": equipment, "category": category, "count": count}
                           for equipment, category, count in db.execute(recurring_query)]}

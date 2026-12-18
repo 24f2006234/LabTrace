@@ -100,3 +100,52 @@ class MemoryEvent(Identity, Base):
     source_id: Mapped[str | None]
     status: Mapped[str]
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
+class AccountSettings(Base):
+    __tablename__ = "account_settings"
+    user_id: Mapped[str] = mapped_column(ForeignKey("users.id"), primary_key=True)
+    active: Mapped[bool] = mapped_column(default=True)
+    lab_id: Mapped[str | None] = mapped_column(ForeignKey("laboratories.id"))
+    mute: Mapped[bool] = mapped_column(default=False)
+    private: Mapped[bool] = mapped_column(default=False)
+    read_ids: Mapped[list] = mapped_column(JSON, default=list)
+
+
+class LabLayout(Base):
+    __tablename__ = "lab_layouts"
+    lab_id: Mapped[str] = mapped_column(ForeignKey("laboratories.id"), primary_key=True)
+    supervisor: Mapped[str | None] = mapped_column(ForeignKey("users.id"))
+    cols: Mapped[int] = mapped_column(default=6)
+    archived: Mapped[bool] = mapped_column(default=False)
+
+
+class ArchivedAsset(Base):
+    __tablename__ = "archived_assets"
+    equipment_id: Mapped[str] = mapped_column(ForeignKey("equipment.id"), primary_key=True)
+
+
+class IncidentDetails(Base):
+    __tablename__ = "incident_details"
+    incident_id: Mapped[str] = mapped_column(ForeignKey("incidents.id"), primary_key=True)
+    technician_id: Mapped[str | None] = mapped_column(ForeignKey("users.id"))
+    details: Mapped[dict] = mapped_column(JSON, default=dict)
+
+
+class Activity(Identity, Base):
+    __tablename__ = "incident_activity"
+    incident_id: Mapped[str] = mapped_column(ForeignKey("incidents.id"), index=True)
+    user_id: Mapped[str] = mapped_column(ForeignKey("users.id"))
+    text: Mapped[str]
+    evidence: Mapped[dict | None] = mapped_column(JSON)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
+class WorkOrder(Identity, Base):
+    __tablename__ = "work_orders"
+    equipment_id: Mapped[str] = mapped_column(ForeignKey("equipment.id"), index=True)
+    technician_id: Mapped[str] = mapped_column(ForeignKey("users.id"))
+    date: Mapped[str]
+    status: Mapped[str]
+    note: Mapped[str]
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, onupdate=utcnow)

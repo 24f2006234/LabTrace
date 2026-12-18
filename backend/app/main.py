@@ -3,7 +3,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
 from .config import settings
-from .routers import catalog, memories, workflows
+from .routers import catalog, memories, workflows, workspace
 
 app = FastAPI(title="LabTrace", version="0.1.0")
 app.add_middleware(CORSMiddleware, allow_origins=[settings().frontend_origin], allow_credentials=True,
@@ -23,5 +23,5 @@ def health():
     return {"status": "ok"}
 
 
-for router in (catalog.router, workflows.router, memories.router):
+for router in (catalog.router, workflows.router, memories.router, workspace.router):
     app.include_router(router, prefix="/api")

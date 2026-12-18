@@ -1,6 +1,9 @@
+import base64
+import re
+from datetime import date, datetime
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, Field, StringConstraints
+from pydantic import BaseModel, Field, AfterValidator, StringConstraints
 
 Text = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=500)]
 Category = Literal["usb", "software", "network", "display", "other"]
@@ -13,7 +16,58 @@ class Login(BaseModel):
     password: Text
 
 
+def validate_attachment(value: str):
+    if not value:
+        return value
+    match = re.fullmatch(
+        r"([^|/\\\r\n]{1,200})\|data:(image/png|image/jpeg|image/webp|text/plain|application/octet-stream|);base64,([A-Za-z0-9+/=]+)",
+        value,
+    )
+    if not match:
+        raise ValueError("Invalid attachment format.")
+    name, mime, encoded = match.groups()
+    raw = base64.b64decode(encoded, validate=True)
+    if not 0 < len(raw) <= 500000:
+        raise ValueError("Use a file under 500 KB.")
+    suffix = name.lower().split(".")[-1]
+    if mime == "image/png":
+        valid = suffix == "png" and raw.startswith(b"\x89PNG\r\n\x1a\n")
+    elif mime == "image/jpeg":
+        valid = suffix in ("jpeg", "jpg") and raw.startswith(b"\xff\xd8\xff")
+    elif mime == "image/webp":
+        valid = suffix == "webp" and raw.startswith(b"RIFF") and raw[8:12] == b"WEBP"
+    else:
+        valid = suffix in ("txt", "log") and "\0" not in raw.decode("utf-8")
+    if not valid:
+        raise ValueError("Invalid file type.")
+    return value
+
+
+Attachment = Annotated[str, Field(max_length=668000), AfterValidator(validate_attachment)]
+Short = Annotated[str, Field(max_length=500)]
+
+
+class Evidence(BaseModel):
+    image: Attachment = ""
+    log: str = Field(default="", max_length=50000)
+    transcript: str = Field(default="", max_length=5000)
+    language: Short = ""
+    text: str = Field(default="", max_length=5000)
+
+
+class ReportDetails(BaseModel):
+    title: Text
+    start: datetime
+    category: Text
+    critical: bool = False
+    file: Attachment = ""
+    inputs: Evidence | None = None
+    specialization: Short = ""
+    hypotheses: Short = ""
+
+
 class IncidentInput(BaseModel):
+    details: ReportDetails | None = None
     equipment_id: str
     symptoms: Text
     category: Category
@@ -97,3 +151,55 @@ class Workflow(BaseModel):
 
 class ReasoningOrder(BaseModel):
     ordered_action_ids: list[str]
+
+
+class Profile(BaseModel):
+    name: Text
+    username: Text
+    mute: bool = False
+    private: bool = False
+
+
+class Account(BaseModel):
+    name: Text
+    username: Text
+    role: Literal["student", "technician", "admin"]
+    active: bool
+    lab_id: str | None = None
+    password: str | None = Field(default=None, min_length=8, max_length=500)
+
+
+class Layout(BaseModel):
+    name: Text
+    location: Text
+    supervisor: str | None = None
+    cols: int = Field(ge=3, le=10)
+    archived: bool = False
+
+
+class AssetEdit(HealthUpdate):
+    name: Text
+    equipment_type: Text
+    laboratory_id: str
+    description: Short | None = None
+    archived: bool = False
+
+
+class IncidentUpdate(BaseModel):
+    technician_id: str | None = None
+    status: Literal["open", "diagnosing", "in_progress", "awaiting_verification"] | None = None
+    severity: Literal["low", "medium", "high", "critical"] | None = None
+    comment: Text | None = None
+    evidence: Evidence | None = None
+
+
+class Job(BaseModel):
+    equipment_id: str
+    technician_id: str
+    date: date
+    note: Short
+    status: Literal["Scheduled", "In progress", "Completed", "Verified"]
+
+
+class Receipts(BaseModel):
+    ids: list[Annotated[str, Field(max_length=120)]] = Field(max_length=5000)

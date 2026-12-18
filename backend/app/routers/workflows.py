@@ -3,7 +3,7 @@ from sqlalchemy import select, update
 from sqlalchemy.exc import IntegrityError
 
 from ..auth import Actor, Db, require
-from ..models import MemoryEvent, TroubleshootingOutcome, TroubleshootingSession, utcnow
+from ..models import IncidentDetails, MemoryEvent, TroubleshootingOutcome, TroubleshootingSession, utcnow
 from ..schemas import Compare, OutcomeInput, RepairInput, Start
 from ..services import access, events, planner
 
@@ -31,6 +31,9 @@ def start(body: Start, db: Db, user: Actor):
     report = access.incident(db, user, body.incident_id)
     if report.status == "resolved":
         raise HTTPException(409, "Report a new incident to troubleshoot a recurring symptom.")
+    details = db.get(IncidentDetails, report.id)
+    if user.role == "student" and details and details.details.get("category") == "Safety":
+        raise HTTPException(403, "Safety reports require a technician.")
     asset = access.equipment(db, user, report.equipment_id)
     workflow = planner.plan(report, asset, user, body.memory_enabled)
     row = TroubleshootingSession(incident_id=report.id, user_id=user.id, memory_enabled=body.memory_enabled,

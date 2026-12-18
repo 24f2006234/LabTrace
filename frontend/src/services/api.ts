@@ -1,37 +1,73 @@
-import { useCallback, useEffect, useState } from 'react'
-
+export const baseUrl = (import.meta.env.VITE_API_BASE_URL || "/api").replace(
+  /\/$/,
+  "",
+);
+export const demoBuild = import.meta.env.VITE_USE_MOCKS === "true";
+if (new URLSearchParams(location.search).has("live"))
+  sessionStorage.removeItem("lt:demo");
+export const live = !demoBuild && sessionStorage.getItem("lt:demo") !== "1";
 export class ApiError extends Error {
-  constructor(public status: number, message: string) { super(message) }
-}
-
-export async function api<T>(path: string, method = 'GET', data?: unknown, signal?: AbortSignal): Promise<T> {
-  const response = await fetch('/api' + path, {
-    method, signal, credentials: 'same-origin',
-    headers: data === undefined ? {} : { 'Content-Type': 'application/json' },
-    body: data === undefined ? undefined : JSON.stringify(data),
-  })
-  if (!response.ok) {
-    const body = await response.json().catch(() => null)
-    throw new ApiError(response.status, typeof body?.detail === 'string' ? body.detail : 'The request could not be completed.')
+  constructor(
+    public status: number,
+    message: string,
+  ) {
+    super(message);
   }
-  return response.status === 204 ? undefined as T : response.json()
 }
 
-export function useApi<T>(path: string | null) {
-  const [state, setState] = useState<{ path: string | null; data?: T; error?: string }>({ path: null })
-  const [version, setVersion] = useState(0)
-  const refresh = useCallback(() => setVersion(value => value + 1), [])
-  useEffect(() => {
-    if (!path) return
-    const controller = new AbortController()
-    api<T>(path, 'GET', undefined, controller.signal)
-      .then(data => setState({ path, data }))
-      .catch(error => { if (!controller.signal.aborted) setState({ path, error: error.message }) })
-    return () => controller.abort()
-  }, [path, version])
-  return { ...(state.path === path ? state : {}), refresh }
+export async function request<T>(
+  path: string,
+  method = "GET",
+  data?: unknown,
+  options: {
+    signal?: AbortSignal;
+    query?: Record<string, string>;
+    timeout?: number;
+  } = {},
+): Promise<T> {
+  if (!live) throw new Error("Live requests are disabled in demo mode.");
+  const url = new URL(baseUrl + path, location.origin);
+  for (const [k, v] of Object.entries(options.query ?? {}))
+    url.searchParams.set(k, v);
+  const timeout = AbortSignal.timeout(options.timeout ?? 90000);
+  const multipart = data instanceof FormData;
+  try {
+    const response = await fetch(url, {
+      method,
+      credentials: "include",
+      signal: options.signal
+        ? AbortSignal.any([timeout, options.signal])
+        : timeout,
+      headers:
+        data === undefined || multipart
+          ? {}
+          : { "Content-Type": "application/json" },
+      body: multipart ? data : JSON.stringify(data),
+    });
+    if (!response.ok) {
+      const detail = (await response.json().catch(() => null))?.detail;
+      if (response.status === 401 && path !== "/auth/login")
+        window.dispatchEvent(new Event("labtrace:expired"));
+      throw new ApiError(
+        response.status,
+        typeof detail === "string"
+          ? detail
+          : Array.isArray(detail)
+            ? detail
+                .map((e) => e.loc.slice(1).join(".") + " · " + e.msg)
+                .join(", ")
+            : "Request failed (" + response.status + ")",
+      );
+    }
+    return response.status === 204 ? (undefined as T) : await response.json();
+  } catch (error) {
+    if (error instanceof ApiError || options.signal?.aborted) throw error;
+    throw new Error(
+      timeout.aborted
+        ? "Request timed out. Check the record before retrying."
+        : "Unable to reach LabTrace. Check the API and retry.",
+    );
+  }
 }
-
-export function errorMessage(error: unknown) {
-  return error instanceof Error ? error.message : 'Something went wrong.'
-}
+export const message = (e: unknown) =>
+  e instanceof Error ? e.message : "Request failed";

@@ -10,7 +10,7 @@ DEFAULT_GEMINI_MODEL = "gemini-3.5-flash-lite"
 
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=ROOT / ".env", extra="ignore")
-    database_url: str = "sqlite:///./labtrace.db"
+    database_url: str = f"sqlite:///{(ROOT / 'backend' / 'labtrace.db').as_posix()}"
     secret_key: SecretStr = SecretStr("")
     frontend_origin: str = "http://localhost:5173"
     geniffy_api_key: SecretStr = SecretStr("")
