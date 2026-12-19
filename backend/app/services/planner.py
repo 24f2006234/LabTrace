@@ -41,6 +41,24 @@ ACTIONS = {
     "document": Action("Capture the exact symptom", "Note the application, visible error and when it occurs. Omit names, passwords and personal files."),
     "support": Action("Request technician inspection", "Stop troubleshooting and share the technical symptom with the lab technician.", True),
 }
+# Keep diagnostic explanations tied to approved checks, even if ranking changes.
+CHECK_INSIGHTS = {
+    "usb_reconnect": "A stable connection after reconnecting points to a temporary connection issue.",
+    "usb_cable": "Testing another cable on the same port helps isolate a cable fault.",
+    "usb_rear": "If the same device and cable work at the rear, the original port may be the problem.",
+    "usb_driver": "Driver status helps a technician distinguish a software issue from a physical connection fault.",
+    "python_shell": "The terminal may be running a different Python version from the one the project needs.",
+    "python_interpreter": "A package installed in one environment may be missing from the selected interpreter.",
+    "python_terminal": "An existing terminal can retain the previous environment after an interpreter change.",
+    "software_restart": "A clean restart checks whether the problem is limited to the current application session.",
+    "network_link": "The link light shows whether the workstation detects a physical connection.",
+    "network_scope": "A working campus service narrows the problem to a particular destination or route.",
+    "network_config": "A technician can check whether the workstation received a usable network configuration.",
+    "display_input": "A working monitor can show no signal when it is listening to a different input.",
+    "display_cable": "A loose external connection can interrupt the signal even when the computer is running.",
+    "document": "The exact error helps a technician distinguish similar symptoms.",
+    "support": "Further checks require a technician.",
+}
 CATEGORY_ACTIONS = {
     "usb": ["usb_reconnect", "usb_cable", "usb_rear", "usb_driver"],
     "software": ["software_restart", "python_shell", "python_interpreter", "python_terminal"],
@@ -161,7 +179,9 @@ def gemini_order(incident, asset, available, briefs, progress):
             contents=json.dumps(inputs) + f"\n<memory>\n{context}\n</memory>",
             config=types.GenerateContentConfig(system_instruction=instructions, temperature=0, max_output_tokens=256,
                 response_mime_type="application/json", response_schema=ReasoningOrder))
-        ordered = ReasoningOrder.model_validate_json(response.text or "").ordered_action_ids
+        if not response.text:
+            return None
+        ordered = ReasoningOrder.model_validate_json(response.text).ordered_action_ids
         return ordered if len(ordered) == len(available) and set(ordered) == set(available) else None
     except (errors.APIError, ValidationError, TimeoutError, httpx.TransportError) as exc:
         log.warning("Gemini ordering unavailable (%s, status=%s)", type(exc).__name__, getattr(exc, "code", None))
@@ -210,13 +230,14 @@ def build_workflow(incident, asset, evidence, progress=None, *, local_only=False
     )):
         action = ACTIONS[key]
         source = "current_session" if progress else "current_issue"
-        reason = "This is an approved check for the reported symptom."
+        reason = CHECK_INSIGHTS[key]
         if key in findings:
             scope, result, verification = findings[key]
             source = f"{scope}_memory"
             reason = f"{action.title} previously {'worked' if result == 'worked' else 'did not work'} for this symptom category."
             observations.append(Observation(action_id=key, result=result, observation=reason,
                                             source=source, verification=verification))
+            reason += " " + CHECK_INSIGHTS[key]
         steps.append(Step(id=key, title=action.title, description=action.instructions, reason=reason, source=source,
                           requires_technician=action.technician))
     return Workflow(issue_summary=technical_summary(incident, asset), memory_status=status,

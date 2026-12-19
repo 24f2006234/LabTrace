@@ -228,7 +228,10 @@ export function LivePlan({ i, memory }: { i: Incident; memory: boolean }) {
         {active && plan && (
           <>
             <p>{plan.issue_summary}</p>
-            <small>Rule-based follow-up · Server-approved steps</small>
+            <small>
+              {plan.engine === "gemini" ? "Gemini ranking" : "Local ranking"} ·
+              {" "}Server-approved steps · Rule-based follow-up
+            </small>
             <Copilot
               key={active.id}
               i={i}
@@ -275,7 +278,7 @@ export function LivePlan({ i, memory }: { i: Incident; memory: boolean }) {
                 ))}
                 <div className="recall stack">
                   <b>{step.title}</b>
-                  <p>{step.reason}</p>
+                  <p><strong>What this checks</strong> · {step.reason}</p>
                   {restricted ? (
                     <strong>Technician required</strong>
                   ) : (

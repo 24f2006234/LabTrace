@@ -6,7 +6,29 @@ from sqlalchemy import select
 from app import memory
 from app.main import app
 from app.models import Equipment, Laboratory
+from app.services import planner
 from conftest import report, sign_in
+
+
+def test_gemini_ranking_and_local_fallback(browser, monkeypatch):
+    sign_in(browser)
+    _, incident = report(browser)
+    replies = iter([
+        '{"ordered_action_ids":["support","usb_driver","usb_rear","usb_reconnect","usb_cable"]}',
+        '{"ordered_action_ids":["unknown"]}',
+        None,
+    ])
+    models = SimpleNamespace(generate_content=lambda **kwargs: SimpleNamespace(text=next(replies)))
+    monkeypatch.setattr(planner, "gemini_client", lambda: SimpleNamespace(models=models))
+    assert planner.CHECK_INSIGHTS.keys() == planner.ACTIONS.keys()
+    for engine, first in [("gemini", "usb_rear"), ("local", "usb_reconnect"), ("local", "usb_reconnect")]:
+        plan = browser.post("/api/troubleshooting/start", json={
+            "incident_id": incident["id"], "memory_enabled": False,
+        }).json()["workflow"]
+        assert plan["engine"] == engine
+        assert plan["steps"][0]["id"] == first
+        assert plan["steps"][0]["reason"] == planner.CHECK_INSIGHTS[first]
+        assert all(step["requires_technician"] for step in plan["steps"][-2:])
 
 
 def test_auth_and_role_boundaries(browser):

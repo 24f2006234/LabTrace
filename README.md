@@ -10,6 +10,8 @@ An Arduino disconnects during an upload on **PC-07**. One student tries a differ
 
 LabTrace attaches confirmed troubleshooting outcomes to equipment. When the problem returns, the next user can see what worked, what failed and why the suggested order changed.
 
+**Geniffy remembers what happened. [Gemini ranks the troubleshooting steps](#how-gemini-helps).** In the signed-in app, each check explains what its result can tell you.
+
 [Run the demo locally](#try-the-demo) · [Verify Geniffy](#verify-geniffy-across-sessions) · [Review the code](#implementation) · [Run the checks](#verification)
 
 ## The memory moment
@@ -59,6 +61,18 @@ The comparison is a separate, resettable scenario. With memory off, the checklis
 **Memory impact** compares resolved incidents on the same device with the same issue category and successful action. The later memory-on workflow must have recalled that successful equipment action. Each earlier memory-off baseline is used once. Unknown or mixed attempt modes are excluded.
 
 The tracker counts successful and failed attempts and measures elapsed time from report to resolution, including waits. Slower results are shown too. These are observational comparisons. They cannot establish causation or identify the exact source report from a matching action alone. [Matching logic](frontend/src/features/memory/impact.ts) · [Tests](frontend/tests/unit/impact.test.ts)
+
+## How Gemini helps
+
+In the [signed-in workspace](https://labtrace-eight.vercel.app/sign-in?live), open an unresolved incident, select **Troubleshoot** and generate a workflow. Look for **Gemini ranking** above the recommended actions.
+
+1. **LabTrace** selects approved checks for the symptom. For a USB disconnect, these include reconnecting the device, checking the cable and testing a rear port.
+2. **Gemini** ranks those checks using the reported symptoms, equipment specifications, operating system and any supplied session results. With memory on, it also receives available Geniffy equipment and lab briefings. Memory off skips historical retrieval but can still use Gemini.
+3. **The server** validates that each approved action appears exactly once. It applies technician restrictions and prioritizes relevant past successes over failures within each safety group. The **What this checks** explanations come from the reviewed catalogue. For example, if the same cable and device work at the rear, the original port may be faulty.
+
+The [planner](backend/app/services/planner.py) defaults to `gemini-3.5-flash-lite`. A missing key, unavailable model or invalid ranking triggers **Local ranking**. If only one side of a comparison falls back, both sides use local ordering.
+
+**Configuration and usage.** Set `GEMINI_API_KEY` and `GEMINI_ENABLED=true` on the backend. Override `GEMINI_MODEL` if needed. Generating a live plan can use one model request and comparing plans can use two. The public demo and replay use no Gemini calls. Keep sensitive material out of symptom descriptions and provider keys out of `VITE_*` variables.
 
 ## Verify Geniffy across sessions
 
