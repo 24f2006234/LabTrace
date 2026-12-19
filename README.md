@@ -1,12 +1,16 @@
 # LabTrace
 
+**[Live website](https://labtrace-eight.vercel.app/)** · **[Interactive demo — no login required](https://labtrace-eight.vercel.app/demo)**
+
+For a quick walkthrough, choose **Administrator → Memory impact → PC-07 example → Play**.
+
 **Operational memory for shared lab equipment** · Studio1 Buildathon · PS-06 Open Innovation
 
 An Arduino disconnects during an upload on **PC-07**. One student tries a different cable, then discovers that the rear USB port works. Tomorrow, another student sits at the same machine. Why should they start from scratch?
 
 LabTrace attaches confirmed troubleshooting outcomes to equipment. When the problem returns, the next user can see what worked, what failed and why the suggested order changed.
 
-[Try the demo](#try-the-demo) · [Verify Geniffy](#verify-geniffy-across-sessions) · [Review the code](#implementation) · [Run the checks](#verification)
+[Run the demo locally](#try-the-demo) · [Verify Geniffy](#verify-geniffy-across-sessions) · [Review the code](#implementation) · [Run the checks](#verification)
 
 ## The memory moment
 
