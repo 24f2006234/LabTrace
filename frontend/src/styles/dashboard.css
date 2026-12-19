@@ -1,0 +1,329 @@
+.dashboardView {
+  container-type: inline-size;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 18px;
+  font-variant-numeric: tabular-nums;
+}
+.dashboardView .dashMetrics {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1px;
+  background: var(--line);
+  border-radius: var(--radius);
+  border: 1px solid var(--line);
+  overflow: hidden;
+  align-items: stretch;
+}
+.dashMetrics .card {
+  border: none;
+  border-radius: 0;
+  text-align: left;
+  padding: 15px 16px;
+  box-shadow: none;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+.dashMetrics .card:focus-visible {
+  outline-offset: -3px;
+}
+.dashMetrics small,
+.fixSample h3,
+.dashLink,
+.deviceKeys button,
+.urgency {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.dashMetrics small {
+  font-weight: 520;
+  line-height: 1.25;
+}
+.dashMetrics svg,
+.dashLink svg {
+  width: 15px;
+  height: 15px;
+}
+.dashMetrics .card:hover,
+.dashboardView .item:hover,
+.queueRow:hover {
+  background: var(--soft);
+}
+.dashMetrics .card:hover :is(small, strong),
+.queueRow:hover b,
+.fixRecord:hover strong {
+  color: var(--blue);
+}
+.dashColumns {
+  display: grid;
+  grid-template-columns: minmax(0, 1.85fr) minmax(320px, 1fr);
+  gap: 18px;
+}
+.dashLink {
+  font-size: 13px;
+  width: fit-content;
+}
+.dashLink:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.deviceStatus,
+.fixSample {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 16px;
+}
+.deviceStatus [data-state] {
+  --signal: #139876;
+}
+.deviceStatus [data-state="Attention needed"] {
+  --signal: #eda523;
+}
+.deviceStatus [data-state="Fault reported"] {
+  --signal: #e65545;
+}
+.deviceStatus [data-state="Under maintenance"] {
+  --signal: #5388ee;
+}
+.deviceStatus [data-state="Offline"] {
+  --signal: #8693a6;
+}
+.deviceScale {
+  display: flex;
+  height: 32px;
+  gap: 3px;
+  border-radius: 5px;
+  overflow: hidden;
+}
+.deviceScale span {
+  min-width: 3px;
+  background: var(--signal);
+}
+.deviceKeys {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+}
+.deviceKeys button {
+  font-size: 12px;
+  min-height: 28px;
+  color: var(--muted);
+}
+.deviceKeys button:enabled:hover {
+  color: var(--blue);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.deviceKeys i,
+.urgency:before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+  background: var(--signal);
+}
+.deviceKeys b {
+  font-size: 13px;
+}
+.fixSample h3 svg {
+  color: var(--blue);
+}
+.fixRecord small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  margin-bottom: 5px;
+}
+.fixRecord strong {
+  display: block;
+  font-size: 18px;
+  letter-spacing: -0.03em;
+  line-height: 1.35;
+}
+.workLists {
+  align-items: start;
+}
+.dashQueue {
+  scroll-margin-top: 90px;
+}
+.dashQueue h3 span {
+  color: var(--muted);
+  font-weight: 450;
+  margin-left: 4px;
+}
+.dashQueue select {
+  font-size: 13px;
+  width: auto;
+  max-width: 100%;
+}
+.dashQueue > .row {
+  margin-bottom: 10px;
+}
+.dashQueue .dashLink {
+  margin-top: 16px;
+}
+.queueRow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 82px minmax(100px, 23%) 16px;
+  align-items: center;
+  gap: 12px;
+  margin-inline: -10px;
+  padding: 15px 10px;
+  border-bottom: 1px solid var(--line);
+  font-weight: 450;
+}
+.queueRow .pill {
+  align-self: center;
+}
+.queueRow small {
+  margin-top: 4px;
+}
+.urgency {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 550;
+  --signal: #8693a6;
+}
+.urgency[data-level="Critical"] {
+  --signal: #e74444;
+}
+.urgency[data-level="High"] {
+  --signal: #e89416;
+}
+.urgency[data-level="Medium"] {
+  --signal: #5388ee;
+}
+.queueRow > svg,
+.workLists .item > svg {
+  color: var(--muted);
+  width: 16px;
+}
+.reportBar {
+  height: 6px;
+  border-radius: 4px;
+  background: var(--blue);
+  opacity: 0.7;
+}
+.workLists .item:has(.reportBar) small {
+  margin-left: auto;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .dashLink:hover svg,
+  .queueRow:hover > svg {
+    transform: translateX(3px);
+  }
+  .dashLink svg,
+  .queueRow > svg {
+    transition: transform 0.18s;
+  }
+}
+@container (min-width:1090px) {
+  .dashMetrics[data-size="8"] {
+    grid-template-columns: repeat(8, minmax(0, 1fr));
+  }
+}
+@container (min-width:840px) {
+  .dashMetrics[data-size="6"] {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+}
+@container (max-width:1089px) {
+  .dashMetrics .card {
+    padding: 12px;
+  }
+  .dashMetrics strong {
+    font-size: 22px;
+  }
+}
+@container (max-width:839px) {
+  .dashColumns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .dashMetrics[data-size="6"] {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@container (max-width:580px) {
+  .dashboardView .dashMetrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .dashMetrics .card {
+    flex-direction: row;
+    align-items: center;
+    gap: 4px;
+  }
+  .dashMetrics strong {
+    margin: 0;
+    font-size: 19px;
+  }
+  .dashMetrics small svg {
+    display: none;
+  }
+  .queueRow {
+    grid-template-columns: 1fr auto;
+    gap: 8px;
+  }
+  .queueRow > div {
+    grid-column: 1/-1;
+  }
+  .queueRow > svg {
+    display: none;
+  }
+  .deviceKeys {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+  .deviceKeys b {
+    margin-left: auto;
+  }
+  .deviceKeys button {
+    text-align: left;
+    min-height: 36px;
+  }
+  .deviceKeys i {
+    flex: none;
+  }
+  .dashQueue select {
+    width: 100%;
+  }
+}
+
+.fixControls {
+  display: flex;
+  gap: 4px;
+}
+.fixControls button {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 7px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+}
+.fixControls button:hover {
+  border-color: var(--blue);
+}
+.dashQueue button.dashLink {
+  color: var(--blue);
+  font-weight: 550;
+}
+@container (min-width: 840px) and (max-width: 1089px) {
+  .dashMetrics[data-size="8"] .card {
+    flex-direction: row;
+    align-items: center;
+  }
+  .dashMetrics[data-size="8"] strong {
+    margin: 0;
+  }
+}
+@container (min-width:1090px) and (max-width:1210px) {
+  .dashMetrics[data-size="8"] .card {
+    padding-inline: 10px;
+  }
+  .dashMetrics small {
+    gap: 4px;
+  }
+}

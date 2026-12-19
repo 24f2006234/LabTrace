@@ -1,6 +1,8 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import {
+  ArrowRight,
+  ArrowLeft,
   Check,
   Clock3,
   Usb,
@@ -10,14 +12,47 @@ import {
   Moon,
   Sun,
 } from "lucide-react";
-import { Logo, Go, Modal } from "../components/ui";
+import { B, Logo, Go, Modal } from "../components/ui";
 import { preference, useStore } from "../stores/workspace";
 import "../styles/landing.css";
+
+const story = [
+  {
+    title: "Equipment",
+    icon: QrCode,
+    text: "A student connects an Arduino to PC-07. Scanning the workstation tag opens its repair history.",
+  },
+  {
+    title: "Open incident",
+    icon: Clock3,
+    text: "The board disconnects every time the student uploads a sketch. They log the problem against PC-07.",
+  },
+  {
+    title: "Recent attempts",
+    icon: Usb,
+    text: "Reinstalling the driver changes nothing. The student switches to a rear USB port and the upload finishes.",
+  },
+  {
+    title: "Verified fix",
+    icon: Check,
+    text: "The next time someone reports a dropped USB connection on PC-07, LabTrace suggests the rear port first.",
+  },
+];
 
 export function Landing() {
   const dark = useStore((s) => s.landingTheme === "dark");
   const nextTheme = dark ? "light" : "dark";
-  const [incidentOpen, setIncidentOpen] = useState(false);
+  const [step, setStep] = useState<number | null>(null);
+  const opener = useRef<HTMLButtonElement | null>(null);
+  function openStory(button: HTMLButtonElement, index: number) {
+    opener.current = button;
+    setStep(index);
+  }
+  function closeStory() {
+    setStep(null);
+    requestAnimationFrame(() => opener.current?.focus({ preventScroll: true }));
+  }
+  const scene = step === null ? null : story[step];
 
   return (
     <div className="landing site">
@@ -44,70 +79,58 @@ export function Landing() {
         className="lead"
         id="home"
         onPointerMove={(e) => {
-          if (e.pointerType === "mouse")
-            e.currentTarget.style.setProperty(
-              "--pan",
-              (e.clientX / window.innerWidth - 0.5) * 10 + "px",
-            );
+          if (e.pointerType !== "mouse") return;
+          const { style } = e.currentTarget;
+          style.setProperty(
+            "--pan",
+            (e.clientX / window.innerWidth - 0.5) * 18 + "px",
+          );
+          style.setProperty(
+            "--lift",
+            (e.clientY / window.innerHeight - 0.5) * 14 + "px",
+          );
         }}
-        onPointerLeave={(e) =>
-          e.currentTarget.style.setProperty("--pan", "0px")
-        }
+        onPointerLeave={({ currentTarget }) => {
+          currentTarget.style.removeProperty("--pan");
+          currentTarget.style.removeProperty("--lift");
+        }}
       >
         <div className="leadCopy">
           <div className="desk-tile desk-brand" aria-hidden="true">
             <img src="/mark.svg" alt="" width="440" height="392" />
           </div>
           <h1>
-            Every failure teaches <span>the next user.</span>
+            Every failure teaches{" "}
+            <span>
+              the next user.
+              <svg
+                aria-hidden="true"
+                viewBox="0 0 320 24"
+                preserveAspectRatio="none"
+              >
+                <path pathLength="1" d="M4 19 Q120 -2 312 9 Q274 10 233 18" />
+              </svg>
+            </span>
           </h1>
           <p>
-            Track equipment issues and share verified fixes across your lab.
+            Log equipment issues and share the fixes that worked in your lab.
           </p>
           <Go primary to="/demo">
-            Launch demo
+            Launch demo <ArrowRight aria-hidden="true" />
           </Go>
         </div>
         <div className="desk-art">
-          <div className="desk-note" aria-hidden="true">
-            <div className="desk-paper">
-              <i />
-              Arduino keeps
-              <br />
-              disconnecting?
-              <br />
-              Try the rear USB
-              <br />
-              port on PC-07.
-            </div>
-            <div className="desk-sleeve" />
-            <div className="desk-tile desk-check">
-              <Check />
-            </div>
-          </div>
-          <div className="desk-folder desk-attempts" aria-hidden="true">
-            <strong>Recent attempts</strong>
-            <div>
-              <Cable />
-              <span>
-                Reinstall driver<small>PC-07</small>
-              </span>
-              <b>Failed</b>
-            </div>
-            <div>
-              <Usb />
-              <span>
-                Rear USB port<small>PC-07</small>
-              </span>
-              <b>Worked</b>
-            </div>
-          </div>
-          <div className="desk-folder desk-gear" aria-hidden="true">
+          <button
+            className="desk-folder desk-gear"
+            aria-haspopup="dialog"
+            aria-label={story[0].title + " for PC-07"}
+            onClick={(e) => openStory(e.currentTarget, 0)}
+          >
             <strong>Equipment</strong>
-            <div className="desk-tile desk-qr">
+            <span className="desk-tile desk-qr">
               <QrCode />
-            </div>
-            <div className="desk-tile bench">
+            </span>
+            <span className="desk-tile bench">
               <img
                 src={dark ? "/lab-bench.jpg" : "/lab-bench-light.jpg"}
                 fetchPriority="high"
@@ -115,15 +138,15 @@ export function Landing() {
                 height="941"
                 alt=""
               />
-            </div>
-            <div className="desk-tile desk-usb">
+            </span>
+            <span className="desk-tile desk-usb">
               <Usb />
-            </div>
-          </div>
+            </span>
+          </button>
           <button
             aria-haspopup="dialog"
             aria-label="View sample incident for PC-07"
-            onClick={() => setIncidentOpen(true)}
+            onClick={(e) => openStory(e.currentTarget, 1)}
             className="caseLink desk-folder"
           >
             <strong>Open incident</strong>
@@ -145,24 +168,91 @@ export function Landing() {
               </i>
             </span>
           </button>
+          <button
+            className="desk-folder desk-attempts"
+            aria-haspopup="dialog"
+            aria-label={story[2].title + " for PC-07"}
+            onClick={(e) => openStory(e.currentTarget, 2)}
+          >
+            <strong>Recent attempts</strong>
+            <span>
+              <Cable />
+              <span>
+                Reinstall driver<small>PC-07</small>
+              </span>
+              <b>Failed</b>
+            </span>
+            <span>
+              <Usb />
+              <span>
+                Rear USB port<small>PC-07</small>
+              </span>
+              <b>Worked</b>
+            </span>
+          </button>
+          <button
+            className="desk-note"
+            aria-haspopup="dialog"
+            aria-label={story[3].title + " for PC-07"}
+            onClick={(e) => openStory(e.currentTarget, 3)}
+          >
+            <span className="desk-paper">
+              <i />
+              Arduino keeps
+              <br />
+              disconnecting?
+              <br />
+              Try the rear USB
+              <br />
+              port on PC-07.
+            </span>
+            <span className="desk-sleeve" />
+            <span className="desk-tile desk-check">
+              <Check />
+            </span>
+          </button>
         </div>
       </main>
-      {incidentOpen && (
-        <Modal title="PC-07 · Arduino" close={() => setIncidentOpen(false)}>
-          <div className="stack">
-            <p>
-              The Arduino disconnected during uploads. Reinstalling the driver
-              made no difference.
-            </p>
-            <p>
-              <strong>Verified fix</strong>
-              <br />
-              Switching to the rear USB port kept the board connected through
-              the upload.
-            </p>
-            <Go primary to="/demo">
-              Launch demo
-            </Go>
+      {step !== null && scene && (
+        <Modal title="PC-07 · Arduino" close={closeStory}>
+          <div className="caseStory">
+            <div className="caseSteps">
+              {story.map(({ title, icon: Icon }, index) => (
+                <button
+                  key={title}
+                  aria-label={title}
+                  title={title}
+                  aria-current={step === index ? "step" : undefined}
+                  onClick={() => setStep(index)}
+                >
+                  <Icon />
+                </button>
+              ))}
+            </div>
+            <div aria-live="polite" aria-atomic="true">
+              <div key={step} className="caseScene">
+                <strong>{scene.title}</strong>
+                <p>{scene.text}</p>
+              </div>
+            </div>
+            <div className="row spread">
+              <B
+                variant="outline"
+                disabled={step === 0}
+                onClick={() => setStep(step - 1)}
+              >
+                <ArrowLeft /> Back
+              </B>
+              {step === story.length - 1 ? (
+                <Go primary to="/demo">
+                  Launch demo <ArrowRight />
+                </Go>
+              ) : (
+                <B onClick={() => setStep(step + 1)}>
+                  {story[step + 1].title} <ArrowRight />
+                </B>
+              )}
+            </div>
           </div>
         </Modal>
       )}

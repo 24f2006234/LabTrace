@@ -7,7 +7,6 @@
   --detail: #555b66;
   --accent: #1466d3;
   --action: #106cef;
-  --subtle: #8a8d92;
   --wash: #f6f7f8;
   --hair: #e3e5e9;
   display: grid;
@@ -21,7 +20,6 @@
   --paper: 12, 15, 20;
   --headline: #fafbff;
   --detail: #b7bec9;
-  --subtle: #a7acb7;
   --accent: #87baff;
   --wash: #20242b;
   --hair: #27364b;
@@ -143,7 +141,22 @@
 }
 .lead h1 span {
   display: block;
-  color: var(--subtle);
+  position: relative;
+  width: fit-content;
+  margin-inline: auto;
+  color: var(--accent);
+}
+.lead h1 svg {
+  position: absolute;
+  left: 39%;
+  bottom: -0.15em;
+  width: 60%;
+  height: 0.24em;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 .lead p {
   font: 460 clamp(15px, 1.21vw, 22px)/1.55 var(--display);
@@ -170,6 +183,13 @@
 }
 .desk-art > button {
   pointer-events: auto;
+  cursor: pointer;
+  font: inherit;
+  text-align: left;
+}
+.desk-art > button:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 4px;
 }
 .desk-art,
 .desk-brand,
@@ -325,17 +345,6 @@
   top: 8.5%;
   width: 15.25em;
   transform: rotate(10deg);
-  transition:
-    translate 0.25s,
-    box-shadow 0.25s;
-}
-.caseLink:hover,
-.caseLink:focus-visible {
-  translate: -0.9em 0.35em;
-  color: var(--headline);
-}
-.caseLink:focus-visible {
-  outline-offset: -5px;
 }
 .desk-ticket {
   display: grid;
@@ -461,7 +470,7 @@
   left: 3.4%;
   transform: rotate(-2.6deg);
 }
-.desk-attempts > div {
+.desk-attempts > span {
   display: flex;
   align-items: center;
   gap: 0.67em;
@@ -471,7 +480,7 @@
   box-shadow: 0 0.15em 0.3em #0001;
   padding: 0.65em 0.75em;
 }
-.desk-attempts span {
+.desk-attempts > span > span {
   font-size: 0.8em;
   font-weight: 510;
   line-height: 1.35;
@@ -498,16 +507,21 @@
   padding: 0.24em;
   border-radius: 0.35em;
 }
-.desk-attempts > div + div svg {
+.desk-attempts > span + span svg {
   background: #11b08a;
 }
-.desk-attempts > div + div b {
+.desk-attempts > span + span b {
   background: #daf6ed;
   color: #15765f;
 }
 .desk-gear {
   right: 5.8%;
   transform: rotate(5deg);
+}
+.desk-gear strong {
+  position: absolute;
+  top: 1em;
+  left: 1em;
 }
 .desk-gear .desk-tile {
   position: absolute;
@@ -546,14 +560,146 @@
   object-position: 70% 50%;
   transition: transform 0.35s;
 }
-@media (prefers-reduced-motion: no-preference) {
-  .bench img {
-    transform: scale(1.15) translateX(calc(var(--pan, 0px) * 0.6));
+.caseStory {
+  display: grid;
+  gap: 20px;
+  margin-top: 20px;
+}
+.caseSteps {
+  display: flex;
+  justify-content: space-between;
+  background: linear-gradient(var(--line), var(--line)) center / 95% 2px
+    no-repeat;
+}
+.caseSteps button {
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  border: 1px solid var(--line);
+  background: var(--surface);
+}
+.caseSteps button:hover {
+  border-color: currentColor;
+}
+.caseSteps [aria-current] {
+  color: white;
+  background: #106cef;
+}
+.caseScene p {
+  margin-top: 6px;
+  min-height: 4.5em;
+}
+
+@keyframes drawLine {
+  from {
+    stroke-dashoffset: 1;
   }
-  .desk-note,
-  .desk-gear {
-    translate: var(--pan, 0px) 0;
-    transition: translate 0.4s ease-out;
+}
+@keyframes revealCase {
+  from {
+    opacity: 0;
+    translate: 0 9px;
+  }
+}
+@keyframes windClock {
+  to {
+    rotate: 360deg;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .lead h1 path {
+    stroke-dasharray: 1;
+    animation: drawLine 550ms 280ms ease-out backwards;
+  }
+  .caseScene,
+  .leadCopy > p {
+    animation: revealCase 280ms ease-out backwards;
+  }
+  .site,
+  .lead {
+    transition:
+      background-color 260ms,
+      color 260ms;
+  }
+  .landingTheme svg,
+  .leadCopy .btn svg {
+    transition: transform 240ms;
+  }
+  .landingTheme:hover svg {
+    transform: rotate(30deg);
+  }
+  .leadCopy .btn:hover svg {
+    transform: translateX(4px);
+  }
+  .leadCopy .btn:active {
+    scale: 0.97;
+  }
+  .desk-art > button,
+  .desk-art .desk-tile,
+  .desk-ticket,
+  .desk-attempts > span {
+    transition:
+      translate 360ms ease-out,
+      rotate 360ms,
+      transform 360ms ease-out,
+      scale 240ms;
+  }
+  .desk-art > button {
+    translate: var(--pan, 0px) var(--lift, 0px);
+  }
+  .desk-art > button:is(.desk-attempts, .caseLink) {
+    translate: calc(-1 * var(--pan, 0px)) calc(-1 * var(--lift, 0px));
+  }
+  .desk-art > :is(.desk-gear, .desk-attempts):hover::after {
+    content: "";
+    position: absolute;
+    inset: 95% 0 -2.6em;
+  }
+  .desk-art > button:active {
+    scale: 0.97;
+  }
+  .desk-note {
+    transform-origin: 47% 0;
+  }
+  .desk-note:is(:hover, :focus-visible) {
+    transform: rotate(-2deg);
+  }
+  .desk-note:is(:hover, :focus-visible) .desk-check {
+    translate: 1em -0.5em;
+    rotate: 10deg;
+  }
+  .caseLink:is(:hover, :focus-visible) {
+    transform: translateX(-2.8em) rotate(2deg);
+  }
+  .caseLink:is(:hover, :focus-visible) .desk-ticket {
+    translate: 0 -0.5em;
+  }
+  .caseLink:is(:hover, :focus-visible) .desk-clock b:before {
+    animation: windClock 850ms ease-in-out;
+  }
+  .desk-art > :is(.desk-attempts, .desk-gear):is(:hover, :focus-visible) {
+    transform: translateY(-2.2em);
+  }
+  .desk-attempts:is(:hover, :focus-visible) > span:last-child {
+    translate: 0.6em -0.15em;
+    rotate: -3deg;
+    scale: 1.05;
+  }
+  .desk-gear:is(:hover, :focus-visible) .bench {
+    translate: 0 -0.55em;
+    rotate: 0deg;
+    scale: 1.18;
+  }
+  .desk-gear:is(:hover, :focus-visible) .desk-qr {
+    translate: -1em 0;
+    rotate: -18deg;
+  }
+  .desk-gear:is(:hover, :focus-visible) .desk-usb {
+    translate: 1em 0;
+    rotate: 18deg;
   }
 }
 
@@ -645,7 +791,7 @@
   }
   .desk-attempts,
   .desk-gear {
-    bottom: -3.6em;
+    bottom: -2.4em;
   }
   .desk-gear {
     right: 2%;
@@ -713,7 +859,7 @@
   .desk-gear {
     right: -1em;
   }
-  .desk-attempts span,
+  .desk-attempts > span > span,
   .desk-ticket > span {
     font-size: 1em;
   }
