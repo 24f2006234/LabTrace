@@ -7,13 +7,13 @@ from app.database import Base, SessionLocal, engine
 from app.models import Equipment, Laboratory, User
 
 
-def seed(db):
+def seed(db, *, credentials=None):
     if db.scalar(select(User.id).limit(1)):
         return
     org = uuid4().hex
     for role in ("student", "technician", "admin"):
         db.add(User(name=f"Demo {role.title()}", username=role, role=role, organisation_id=org,
-                    password_hash=passwords.hash("LabTrace-Demo2026!")))
+                    password_hash=passwords.hash(credentials[role] if credentials is not None else "LabTrace-Demo2026!")))
     lab = Laboratory(organisation_id=org, name="Computer Science Laboratory 01", building="Engineering Block",
                      floor="Ground floor", description="Fictional teaching lab with 24 general-purpose workstations.")
     db.add(lab)
