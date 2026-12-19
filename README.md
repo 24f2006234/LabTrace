@@ -1,57 +1,137 @@
 # LabTrace
 
-**Every failure teaches the next user.** LabTrace is a Studio1 Buildathon PS-06 demo for operational memory on shared laboratory equipment. It uses fictional records and is independent of Adamas University.
+**Operational memory for shared lab equipment** · Studio1 Buildathon · PS-06 Open Innovation
 
-Students identify devices, report symptoms and confirm troubleshooting results. Technicians review evidence and schedule repairs. Administrators manage inventory and users. Only use synthetic or explicitly consented technical reports. Remove credentials and personal information before uploading or sharing evidence.
+An Arduino disconnects during an upload on **PC-07**. One student tries a different cable, then discovers that the rear USB port works. Tomorrow, another student sits at the same machine. Why should they start from scratch?
 
-## Run on Windows
+LabTrace attaches confirmed troubleshooting outcomes to equipment. When the problem returns, the next user can see what worked, what failed and why the suggested order changed.
 
-From the outer workspace with Python 3.11+ and Node 22.12+ installed, use PowerShell.
+[Try the demo](#try-the-demo) · [Verify Geniffy](#verify-geniffy-across-sessions) · [Review the code](#implementation) · [Run the checks](#verification)
+
+## The memory moment
+
+![PC-07 replay showing a failed cable change, a successful rear port and a second student recalling that fix](docs/media/replay.gif)
+
+[Watch the 5-second MP4](docs/media/replay.mp4) · **Illustrative simulation.** Student A tries three fixes in 12 minutes. Student B tries the successful one first and finishes in 3 minutes. These times explain the interface and are excluded from recorded results.
+
+## Try the demo
+
+Run from the repository root with **Node.js 22.12+**. This route needs no API keys, Python installation or database.
+
+```sh
+npm --prefix frontend ci
+npm --prefix frontend run dev
+```
+
+On Windows PowerShell, use `npm.cmd` if script execution is restricted. Open [localhost:5173/demo](http://localhost:5173/demo) and choose **Administrator**.
+
+1. **Find the machine.** Open **Laboratories → Computer Science Lab 01 → PC-07**. The equipment drawer shows the active incident, previous reports and repair history.
+2. **Replay the handoff.** Open **Memory impact → PC-07 example → Play**. Pause at the shared fix or jump ahead to the second student's session.
+3. **Compare the plans.** Choose **Compare plans**. In Session 1, confirm the failed driver reinstall and successful rear port, then start Student B’s session. Inspect the source and compare the first action in each column.
+
+![Selecting PC-07 on the laboratory floor plan opens its incident history and prior fixes](docs/media/floor.gif)
+
+[Watch the 4.1-second floor plan MP4](docs/media/floor.mp4)
+
+<details>
+<summary><strong>See the simulated plans side by side</strong></summary>
+
+The comparison is a separate, resettable scenario. With memory off, the checklist starts with the cable. With memory on, it starts with the rear port and moves the failed driver action to the end.
+
+![Simulated Geniffy comparison showing the evidence from Session 1 and both ordered checklists](docs/media/comparison.png)
+
+</details>
+
+## From a report to a repair
+
+| Role | Work in LabTrace |
+| --- | --- |
+| Student | Scan a QR code or select a workstation, report symptoms, try approved steps and confirm the outcome. |
+| Technician | Triage incidents, review earlier attempts, verify repairs and schedule maintenance. |
+| Administrator | Inspect equipment availability, open critical queues and manage labs, people and reports. |
+
+![Administrator dashboard with equipment status, PC-07’s verified fix, incident priorities and scheduled work](docs/media/dashboard.png)
+
+**Memory impact** compares resolved incidents on the same device with the same issue category and successful action. The later memory-on workflow must have recalled that successful equipment action. Each earlier memory-off baseline is used once. Unknown or mixed attempt modes are excluded.
+
+The tracker counts successful and failed attempts and measures elapsed time from report to resolution, including waits. Slower results are shown too. These are observational comparisons. They cannot establish causation or identify the exact source report from a matching action alone. [Matching logic](frontend/src/features/memory/impact.ts) · [Tests](frontend/tests/unit/impact.test.ts)
+
+## Verify Geniffy across sessions
+
+The role picker and PC-07 walkthrough use local simulations. **Sign in** connects to FastAPI and SQLite. The two workspaces keep separate records.
+
+### Run locally on Windows
+
+Stop the standalone frontend first. For a fresh clone, use **Python 3.11+** and **Node.js 22.12+** from the repository root.
 
 ```powershell
 python -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r backend\requirements.txt
 npm.cmd --prefix frontend ci
-# Only for a new clone using the default database, before configuring .env
+
+# Seed only a new default database, before configuring .env
 if (!(Test-Path backend\labtrace.db) -and !(Test-Path .env) -and !$env:DATABASE_URL) {
     .\.venv\Scripts\python.exe backend\seed.py
 }
+if (!(Test-Path .env)) { Copy-Item .env.example .env }
+```
+
+Set `GENIFFY_API_KEY` in the root `.env` for live memory. Set `GEMINI_ENABLED=false` to use the local planner without Gemini calls. Keep credentials server-side. For existing data, skip seeding and follow [setup and migration](docs/SETUP.md), which also covers Unix.
+
+Start both services with this command on each run.
+
+```powershell
 .\.venv\Scripts\python.exe scripts\dev.py
 ```
 
-For an existing installation, run just the last command. Open [LabTrace](http://localhost:5173) and select **Sign in** for a server account. **Launch demo** enters a local fictional workspace. The two modes do not share operational records. The live account names in the supplied synthetic dataset are student, technician and admin. The existing fixture is defined in [seed.py](backend/seed.py). Do not run it on the supplied database.
+Open [Sign in](http://localhost:5173/sign-in?live) or check [API health](http://localhost:5173/api/health). The [local seed fixture](backend/seed.py) creates `student`, `technician` and `admin` with the shared demo password `LabTrace-Demo2026!`. Use these accounts only in a local synthetic workspace.
 
-The launcher checks the existing schema and creates six supplemental tables if needed. It never seeds a database. The default is [backend/labtrace.db](backend/). The database is ignored by Git. See [Setup](docs/SETUP.md) for a fresh isolated installation, manual startup, environment settings and browser tests.
+### Reproduce the change in order
 
-## Project layout
+1. Sign in as `student` on a fresh synthetic database. Report a USB disconnect on PC-07 under **Connectivity**. Generate a workflow with **Memory off**.
+2. Select **Test a rear USB port**, enable **Share confirmed outcome with equipment memory** and record a successful result. Wait for Geniffy to finish learning the outcome.
+3. Sign in again in a separate browser session. Create another USB report on PC-07 and select **Compare memory ON / OFF**.
 
-| Directory | Contents |
+| Expected with the local planner | First action | Evidence |
+| --- | --- | --- |
+| Memory off | Reconnect the USB device | Current issue only |
+| Memory on | Test a rear USB port | Earlier success in equipment memory |
+
+4. To populate the tracker, generate the second workflow with **Memory on** and confirm the recalled fix. Open **Memory impact → Matched repairs**. Comparing plans alone records no repair.
+
+If recall is unavailable, inspect the provider status and retry pending writes. The [live integration test](backend/tests/test_live_memory.py) checks publication, separate-session retrieval and the order change in isolated synthetic spaces.
+
+## Implementation
+
+| Component | Responsibility |
 | --- | --- |
-| [frontend](frontend/) | React 19, TypeScript, Vite 7 and Tailwind 4 UI. See the [frontend directory guide](frontend/README.md). |
-| [backend](backend/) | FastAPI, SQLAlchemy, SQLite, cookie authentication, provider integrations and tests |
-| [scripts](scripts/) | Local launcher and disposable full-stack test harness |
-| [docs](docs/) | [Architecture](docs/ARCHITECTURE.md), [API](docs/API.md), [verification and limitations](docs/INTEGRATION_REPORT.md) |
-| .archive | Ignored local recovery copies, visual references and retired reference UI |
+| [React, TypeScript and Vite](frontend/src/main.tsx) | Role-based workspace, equipment map, troubleshooting and [incident replay](frontend/src/pages/Impact.tsx). |
+| [FastAPI and SQLAlchemy](backend/app/services/access.py) | Authorize organisation, incident and session access. SQLite stores local records. |
+| [Geniffy SDK](backend/app/memory.py) and [publication service](backend/app/services/events.py) | Keep private, equipment and shared lab spaces separate. Publish opted-in technical outcomes without free-text feedback or attachments. |
+| [Workflow planner](backend/app/services/planner.py) | Both modes use the same approved action catalogue. Memory off skips retrieval. Memory on uses equipment and lab briefings. Optional Gemini can reorder approved steps. |
 
-Run Git commands from the workspace root to include both applications, the launcher and the documentation. Local databases, private settings and recovery copies are excluded.
+LabTrace is a local prototype. The assistant, fault classification and maintenance scoring use local rules. Use fictional or explicitly consented technical reports and remove personal information and credentials. The fictional lab is independent of Adamas University.
 
-## Intelligence and limits
+## Verification
 
-Live troubleshooting calls the same server planner for Memory OFF and ON. Gemini can order approved steps when configured. The interface shows the actual engine. Geniffy handles scoped briefing, context, corrections and confirmed outcomes with separate sharing controls. Set backend-only keys using the root environment example. Unconfigured services leave explicit status or retry information.
+[GitHub Actions](.github/workflows/verify.yml) runs backend tests, frontend lint, unit tests, type checking and a production build on pushes and pull requests. To run the optional provider checks, configure the repository secret `GENIFFY_API_KEY` and dispatch **Verify LabTrace** on the default branch with `live_geniffy` enabled.
 
-The independent PC-07 comparison and demo roles remain simulations. Text classification, log parsing, the assistant, reports, compatible-device matching and maintenance scoring use local rules. Speech recognition depends on the browser. Image understanding, live dependency review, public registration and password recovery are unavailable. This application is intended for local demonstrations.
-
-## Verify
+<details>
+<summary>Local verification commands for PowerShell</summary>
 
 ```powershell
 Push-Location backend
 ..\.venv\Scripts\python.exe -m pytest -q
 Pop-Location
-npm.cmd --prefix frontend run typecheck
 npm.cmd --prefix frontend run lint
 npm.cmd --prefix frontend test
+npm.cmd --prefix frontend run typecheck
 npm.cmd --prefix frontend run build
 .\.venv\Scripts\python.exe scripts\test_fullstack.py
 ```
 
-The browser harness uses installed Microsoft Edge by default. See the [verification workflow](.github/workflows/verify.yml) for the separately gated Geniffy test.
+The [browser harness](scripts/test_fullstack.py) uses a disposable database and Microsoft Edge by default.
+
+</details>
+
+[Setup](docs/SETUP.md) · [Architecture](docs/ARCHITECTURE.md) · [API reference](docs/API.md) · [Integration notes and limitations](docs/INTEGRATION_REPORT.md)
