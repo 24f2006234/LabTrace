@@ -216,8 +216,14 @@ def workspace(db, actor):
         "details": list(db.scalars(select(IncidentDetails).where(IncidentDetails.incident_id.in_(reports)))),
         "activities": list(db.scalars(select(Activity).where(Activity.incident_id.in_(reports)))),
         "sessions": [{**access.export(row, "id", "state", "incident_id", "created_at", "memory_enabled"),
+                      "equipment_successes": [
+                          item["action_id"] for item in row.workflow.get("relevant_observations", [])
+                          if row.memory_enabled and item.get("source") == "equipment_memory"
+                          and item.get("result") == "worked" and item.get("action_id")
+                      ],
                       "mine": row.user_id == actor.id} for row in db.scalars(
                           sessions.order_by(TroubleshootingSession.created_at.desc()))],
-        "attempts": [{**access.outcome_view(row), "incident_id": incident_id, "feedback": row.feedback,
+        "attempts": [{**access.outcome_view(row), "incident_id": incident_id, "session_id": row.session_id,
+                      "feedback": row.feedback,
                       "shared": row.id in shared_ids} for row, incident_id in db.execute(attempts)],
     }

@@ -159,6 +159,13 @@ function Workspace({ i }: { i: Incident }) {
     await api.troubleshooting.record(i.id, {
       action,
       outcome: result,
+      recordedAt: now(),
+      memoryEnabled: memory,
+      recalled:
+        relevant.some(
+          (m) => m.action === action && m.outcome === "Successful",
+        ) &&
+        !relevant.some((m) => m.action === action && m.outcome === "Failed"),
       note,
       file,
     });

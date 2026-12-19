@@ -156,3 +156,24 @@ def test_scoped_context_and_correction(browser, monkeypatch):
     assert browser.post("/api/memory/correct", json={**body, "confirmed_technical": False}).status_code == 422
     assert browser.post("/api/memory/correct", json=body).status_code == 204
     assert len(calls) == 1 and calls[0][0] == "equipment" and calls[0][1][1] == key
+
+def test_workspace_preserves_equipment_recall_after_resolution(browser, monkeypatch):
+    from app import memory
+
+    def recall(scope, *_):
+        return "[LabTrace usb usb_rear worked user_confirmed]" if scope == "equipment" else ""
+
+    monkeypatch.setattr(memory, "recall", recall)
+    sign_in(browser)
+    for enabled in (False, True):
+        _, incident = report(browser)
+        start = {"incident_id": incident["id"], "memory_enabled": enabled}
+        session = browser.post("/api/troubleshooting/start", json=start).json()
+        response = browser.post(f"/api/troubleshooting/{session['id']}/outcomes",
+                                json={"action_id": "usb_rear", "result": "worked"})
+        assert response.is_success
+        data = browser.get("/api/workspace").json()
+        summary = next(s for s in data["sessions"] if s["id"] == session["id"])
+        assert summary["equipment_successes"] == (["usb_rear"] if enabled else [])
+        assert data["attempts"][-1]["session_id"] == session["id"]
+        assert "workflow" not in summary

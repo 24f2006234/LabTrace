@@ -1,0 +1,261 @@
+.impactPage {
+  container-type: inline-size;
+  font-variant-numeric: tabular-nums;
+}
+.impactPage h2 {
+  font-size: 20px;
+}
+.impactTools select {
+  max-width: min(100%, 390px);
+  width: auto;
+  min-width: 0;
+  text-overflow: ellipsis;
+}
+.impactNote {
+  background: var(--soft);
+  border-left: 3px solid var(--blue);
+  padding: 12px 16px;
+  color: var(--muted);
+}
+.impactNote b {
+  margin-right: 8px;
+}
+.impactGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.27fr);
+  gap: 18px;
+}
+.impactChart,
+.impactReplay {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+  justify-content: space-between;
+  padding: 26px;
+}
+.impactChart > div:first-child small {
+  margin-top: 6px;
+}
+.impactChart p,
+.impactMethod p {
+  font-size: 13px;
+}
+.impactMeasure {
+  border-top: 1px solid var(--line);
+  padding-top: 20px;
+}
+.impactMeasure b {
+  font-size: 16px;
+  color: var(--blue);
+}
+.impactBar {
+  display: grid;
+  grid-template-columns: 78px minmax(24px, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  margin-top: 12px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.impactBar > div {
+  background: var(--bg);
+  height: 12px;
+  border-radius: 3px;
+  overflow: hidden;
+}
+.impactBar i {
+  display: block;
+  height: 100%;
+  background: #8998ad;
+  border-radius: 3px;
+}
+.impactBar:last-child i {
+  background: var(--blue);
+}
+.impactBar strong {
+  min-width: 56px;
+  text-align: right;
+}
+.replayStage {
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 18px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  flex: 1;
+}
+.replayStage .row {
+  font-size: 13px;
+  color: var(--muted);
+}
+.replayStage .row b {
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.replayFrame {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  min-height: 92px;
+}
+.replayFrame > svg {
+  width: 42px;
+  height: 42px;
+  padding: 10px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  color: var(--blue);
+}
+.replayFrame[data-kind="Failed"] > svg {
+  color: #df604d;
+}
+.replayFrame:is([data-kind="Resolved"], [data-kind="Successful"]) > svg {
+  color: #159873;
+}
+.replayFrame h3 {
+  font-size: clamp(18px, 2.1cqw, 25px);
+  line-height: 1.23;
+  margin-top: 6px;
+  letter-spacing: -0.035em;
+}
+.replayTracks {
+  display: flex;
+  gap: 16px;
+}
+.replayTrack {
+  min-width: 0;
+}
+.replayTrack > div {
+  display: flex;
+  gap: 4px;
+  overflow-x: auto;
+}
+.replayTrack button {
+  flex: 1;
+  min-width: 22px;
+  height: 32px;
+  position: relative;
+}
+.replayTrack button:focus-visible {
+  outline-offset: -3px;
+}
+.replayTrack button:after {
+  content: "";
+  display: block;
+  height: 7px;
+  background: var(--line);
+  border-radius: 2px;
+}
+.replayTrack button[data-past="true"]:after {
+  background: #8998ad;
+}
+.replayTrack button:is(:hover, [aria-current]):after {
+  background: var(--blue);
+}
+.replayTrack button[aria-current]:after {
+  height: 13px;
+}
+.impactMethod summary {
+  font-weight: 600;
+}
+.impactMethod p {
+  margin-top: 12px;
+  max-width: 85ch;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .replayFrame {
+    animation: frameIn 0.25s ease-out;
+  }
+  .replayTrack button:after {
+    transition:
+      height 0.2s,
+      background 0.2s;
+  }
+  .impactBar i {
+    transition: width 0.35s;
+  }
+}
+@keyframes frameIn {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+@container (max-width:800px) {
+  .impactGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .impactChart,
+  .impactReplay {
+    padding: 16px;
+    gap: 16px;
+  }
+  .impactTools select {
+    width: 100%;
+    max-width: 100%;
+  }
+  .replayFrame {
+    gap: 10px;
+  }
+  .replayStage {
+    padding: 12px;
+  }
+  .replayTrack > div {
+    gap: 3px;
+  }
+  .impactTools .btn {
+    font-size: 13px;
+    padding: 10px;
+  }
+}
+.usbBench {
+  width: 100%;
+  max-width: 410px;
+  align-self: center;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .usbSignal {
+    transition:
+      d 0.35s ease,
+      stroke 0.25s;
+  }
+  .usbBench > rect:last-child {
+    transition:
+      y 0.35s ease,
+      fill 0.25s;
+  }
+}
+@container (max-width:800px) {
+  .impactReplay {
+    grid-row: 1;
+  }
+}
+@media (max-height: 850px) {
+  @container (min-width: 801px) {
+    .impactPage.stack {
+      gap: 12px;
+    }
+    .impactPage .impactChart,
+    .impactPage .impactReplay {
+      padding: 18px;
+      gap: 12px;
+    }
+    .impactPage .replayStage {
+      gap: 10px;
+      padding: 12px 16px;
+    }
+    .impactPage .usbBench {
+      max-width: 310px;
+    }
+    .impactPage .replayFrame {
+      min-height: 76px;
+    }
+    .impactPage .impactNote {
+      padding: 8px 12px;
+    }
+  }
+}

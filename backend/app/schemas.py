@@ -126,6 +126,8 @@ class EquipmentInput(HealthUpdate):
 
 
 class Observation(BaseModel):
+    action_id: str
+    result: Literal["worked", "failed"]
     observation: str
     source: Literal["equipment_memory", "lab_memory"]
     verification: Literal["user_confirmed", "technician_verified", "historical_observation"]

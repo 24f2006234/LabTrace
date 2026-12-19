@@ -82,6 +82,9 @@ export interface ActivityEvent {
   file?: string;
 }
 export interface TroubleshootingStep {
+  recordedAt?: string;
+  memoryEnabled?: boolean;
+  recalled?: boolean;
   action: string;
   outcome: string;
   note: string;
@@ -164,7 +167,8 @@ export const days = (n: number) =>
   new Date(Date.now() - 86400000 * n).toISOString();
 export const id = (prefix: string) =>
   prefix + "-" + crypto.randomUUID().slice(0, 6).toUpperCase();
-export const done = (i: Incident) => ["Resolved", "Closed"].includes(i.status);
+export const done = (i: Pick<Incident, "status">) =>
+  ["Resolved", "Closed"].includes(i.status);
 export const rear = "Connect through the rear USB port",
   driver = "Reinstall the device driver";
 export const generic = [

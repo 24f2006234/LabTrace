@@ -172,7 +172,15 @@ export async function load(actor: Account, signal: AbortSignal) {
       const outcome = result(o.result),
         when = utc(o.created_at),
         verified = o.verification === "technician_verified";
-      i.steps.push({ action: o.action, outcome, note: o.feedback });
+      const session = i.sessions?.find((s) => s.id === o.session_id);
+      i.steps.push({
+        action: o.action,
+        outcome,
+        note: o.feedback,
+        recordedAt: when,
+        memoryEnabled: session?.memory_enabled,
+        recalled: session?.equipment_successes?.includes(o.action_id),
+      });
       i.events.push({ date: when, user: "", text: o.action + " · " + outcome });
       if (o.shared)
         db.memories.push({

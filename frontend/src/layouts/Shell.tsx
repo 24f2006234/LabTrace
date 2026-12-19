@@ -8,6 +8,7 @@ import {
 } from "react-router-dom";
 import {
   LayoutDashboard,
+  ChartNoAxesCombined,
   Building2,
   Monitor,
   ScanLine,
@@ -63,6 +64,7 @@ const links = [
   ["troubleshooting", "Troubleshooting", Wrench],
   ["maintenance", "Maintenance", CalendarDays],
   ["memory", "Memory Intelligence", BrainCircuit],
+  ["impact", "Memory impact", ChartNoAxesCombined],
   ["analyzer", "Fault Analyzer", ScanSearch],
   ["root-cause", "Root Cause Intelligence", Network],
   ["collective", "Collective Intelligence", Share2],
@@ -205,6 +207,7 @@ export function Shell() {
               ([n]) =>
                 ([
                   "memory",
+                  "impact",
                   "knowledge",
                   "analytics",
                   "root-cause",

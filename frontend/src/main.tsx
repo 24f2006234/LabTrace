@@ -32,6 +32,7 @@ const Landing = lazy(() =>
   Analyzer = lazy(() => import("./features/ai/Analyzer")),
   Intelligence = lazy(() => import("./features/ai/Intelligence")),
   Operations = lazy(() => import("./pages/Operations")),
+  Impact = lazy(() => import("./pages/Impact")),
   Admin = lazy(() => import("./pages/Admin")),
   Comparison = lazy(() => import("./pages/Comparison"));
 const client = new QueryClient();
@@ -126,6 +127,7 @@ function App() {
     [Analyzer, "analyzer"],
     [Intelligence, "root-cause", "collective"],
     [Operations, "dashboard", "maintenance"],
+    [Impact, "impact"],
     [Admin, "analytics", "settings", "users", "notifications"],
   ] as const;
   return (

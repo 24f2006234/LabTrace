@@ -359,6 +359,11 @@ function Details({ i }: { i: Incident }) {
             Troubleshoot
           </Go>
         )}
+        {(staff || i.reporter === uid) && (
+          <Go to={"/impact?incident=" + encodeURIComponent(i.id)}>
+            Replay incident
+          </Go>
+        )}
         <Go to={"/equipment/" + i.eq}>{i.eq}</Go>
       </Head>
       <div className="duo">

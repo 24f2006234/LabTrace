@@ -48,6 +48,7 @@ export type Outcome = {
   created_at: string;
 };
 export type Summary = {
+  equipment_successes?: string[];
   id: string;
   state: string;
   incident_id: string;
@@ -133,6 +134,8 @@ export type Workspace = {
   }[];
   sessions: Summary[];
   attempts: (Outcome & {
+    action_id: string;
+    session_id: string;
     incident_id: string;
     shared: boolean;
     feedback: string;

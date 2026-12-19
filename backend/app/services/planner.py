@@ -215,7 +215,8 @@ def build_workflow(incident, asset, evidence, progress=None, *, local_only=False
             scope, result, verification = findings[key]
             source = f"{scope}_memory"
             reason = f"{action.title} previously {'worked' if result == 'worked' else 'did not work'} for this symptom category."
-            observations.append(Observation(observation=reason, source=source, verification=verification))
+            observations.append(Observation(action_id=key, result=result, observation=reason,
+                                            source=source, verification=verification))
         steps.append(Step(id=key, title=action.title, description=action.instructions, reason=reason, source=source,
                           requires_technician=action.technician))
     return Workflow(issue_summary=technical_summary(incident, asset), memory_status=status,
