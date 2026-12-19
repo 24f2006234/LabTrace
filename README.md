@@ -1,18 +1,16 @@
 # LabTrace
 
-**[Live website](https://labtrace-eight.vercel.app/)** · **[Interactive demo — no login required](https://labtrace-eight.vercel.app/demo)**
-
-**[Try Gemini + Geniffy without signing in](https://labtrace-eight.vercel.app/comparison?providers=live)** and click **Compare with Gemini + Geniffy**. The backend retrieves a confirmed synthetic PC-07 fix from an isolated Geniffy space and asks Gemini to rank the checks with and without that evidence. Results show the generation time and whether they came from the shared six-hour cache.
-
-For the simulated replay, choose **Administrator → Memory impact → PC-07 example → Play**.
-
 **Operational memory for shared lab equipment** · Studio1 Buildathon · PS-06 Open Innovation
 
-An Arduino disconnects during an upload on **PC-07**. One student tries a different cable, then discovers that the rear USB port works. Tomorrow, another student sits at the same machine. Why should they start from scratch?
+LabTrace helps students and technicians troubleshoot shared lab equipment. Each workstation keeps a history of reported problems, attempted fixes and confirmed repairs. When a problem returns, Geniffy retrieves relevant outcomes and Gemini uses that evidence to rank approved checks.
 
-LabTrace attaches confirmed troubleshooting outcomes to equipment. When the problem returns, the next user can see what worked, what failed and why the suggested order changed.
+On **PC-07**, a student finds that switching to a rear USB port fixes an Arduino upload problem. The next student with the same symptom can see that result and try the rear port first.
 
-**Geniffy remembers what happened. [Gemini ranks the troubleshooting steps](#how-gemini-helps).** In the signed-in app, each check explains what its result can tell you.
+## Try LabTrace online
+
+- Open the [live LabTrace website](https://labtrace-eight.vercel.app/).
+- Explore the [public demo](https://labtrace-eight.vercel.app/demo) as a student, technician or administrator. For the simulated replay, choose **Administrator → Memory impact → PC-07 example → Play**.
+- Run the [Gemini + Geniffy comparison](https://labtrace-eight.vercel.app/comparison?providers=live) without signing in. It compares two plans for the same synthetic incident, one using the confirmed PC-07 fix from Geniffy. The page shows when the result was generated and whether it came from the shared six-hour cache.
 
 [Run the demo locally](#try-the-demo) · [Verify Geniffy](#verify-geniffy-across-sessions) · [Review the code](#implementation) · [Run the checks](#verification)
 
@@ -20,7 +18,7 @@ LabTrace attaches confirmed troubleshooting outcomes to equipment. When the prob
 
 ![PC-07 replay showing a failed cable change, a successful rear port and a second student recalling that fix](docs/media/replay.gif)
 
-[Watch the 5-second MP4](docs/media/replay.mp4) · **Illustrative simulation.** Student A tries three fixes in 12 minutes. Student B tries the successful one first and finishes in 3 minutes. These times explain the interface and are excluded from recorded results.
+The replay follows two students troubleshooting the same USB problem. Student A tries three fixes in 12 minutes. Student B recalls the rear-port fix and finishes in 3 minutes. The clip uses simulated timings, which are excluded from recorded results. [Watch the 5-second MP4](docs/media/replay.mp4).
 
 ## Try the demo
 
@@ -39,12 +37,12 @@ On Windows PowerShell, use `npm.cmd` if script execution is restricted. Open [lo
 
 ![Selecting PC-07 on the laboratory floor plan opens its incident history and prior fixes](docs/media/floor.gif)
 
-[Watch the 4.1-second floor plan MP4](docs/media/floor.mp4)
+The floor plan clip shows how selecting PC-07 opens its active incident, past reports and confirmed fixes. [Watch the 4.1-second MP4](docs/media/floor.mp4).
 
 <details>
 <summary><strong>See the simulated plans side by side</strong></summary>
 
-The comparison is a separate, resettable scenario. With memory off, the checklist starts with the cable. With memory on, it starts with the rear port and moves the failed driver action to the end.
+The screenshot shows both checklists for the same simulated incident. With memory off, the checklist starts with the cable. With memory on, it starts with the rear port and moves the failed driver action to the end.
 
 ![Simulated Geniffy comparison showing the evidence from Session 1 and both ordered checklists](docs/media/comparison.png)
 
@@ -59,6 +57,8 @@ The comparison is a separate, resettable scenario. With memory off, the checklis
 | Administrator | Inspect equipment availability, open critical queues and manage labs, people and reports. |
 
 ![Administrator dashboard with equipment status, PC-07’s verified fix, incident priorities and scheduled work](docs/media/dashboard.png)
+
+The administrator dashboard shows equipment availability, the incident queue and upcoming maintenance. The **Verified fix** card gives staff a direct way to review the PC-07 repair.
 
 **Memory impact** compares resolved incidents on the same device with the same issue category and successful action. The later memory-on workflow must have recalled that successful equipment action. Each earlier memory-off baseline is used once. Unknown or mixed attempt modes are excluded.
 
