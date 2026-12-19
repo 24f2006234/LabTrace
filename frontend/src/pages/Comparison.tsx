@@ -1,4 +1,7 @@
 import { useState } from "react";
+import { useSearchParams } from "react-router-dom";
+import { demoBuild } from "../services/api";
+import { ProviderDemo } from "../features/memory/ProviderDemo";
 import { motion } from "motion/react";
 import { BrainCircuit, RotateCcw } from "lucide-react";
 import { save, read, useLab } from "../stores/workspace";
@@ -28,6 +31,11 @@ const initial = {
   results: {} as Record<string, string>,
 };
 export default function Comparison() {
+  const [params] = useSearchParams();
+  if (!demoBuild && params.get("providers") === "live") return <ProviderDemo />;
+  return <Simulation />;
+}
+function Simulation() {
   const { user } = useLab(),
     [d, D] = useState(() => ({ ...initial, ...read("comparison", initial) })),
     [busy, L] = useState(""),
@@ -47,6 +55,11 @@ export default function Comparison() {
     <main className="compare stack">
       <div className="row spread">
         <Logo />
+        {!demoBuild && (
+          <Go primary to="/comparison?providers=live">
+            Try Gemini + Geniffy
+          </Go>
+        )}
         <Go to={user ? "/dashboard" : "/demo"}>
           {user ? "Dashboard" : "Launch demo"}
         </Go>

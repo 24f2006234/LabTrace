@@ -2,7 +2,9 @@
 
 **[Live website](https://labtrace-eight.vercel.app/)** · **[Interactive demo — no login required](https://labtrace-eight.vercel.app/demo)**
 
-For a quick walkthrough, choose **Administrator → Memory impact → PC-07 example → Play**.
+**[Try Gemini + Geniffy without signing in](https://labtrace-eight.vercel.app/comparison?providers=live)** and click **Compare with Gemini + Geniffy**. The backend retrieves a confirmed synthetic PC-07 fix from an isolated Geniffy space and asks Gemini to rank the checks with and without that evidence. Results show the generation time and whether they came from the shared six-hour cache.
+
+For the simulated replay, choose **Administrator → Memory impact → PC-07 example → Play**.
 
 **Operational memory for shared lab equipment** · Studio1 Buildathon · PS-06 Open Innovation
 
@@ -72,11 +74,11 @@ In the [signed-in workspace](https://labtrace-eight.vercel.app/sign-in?live), op
 
 The [planner](backend/app/services/planner.py) defaults to `gemini-3.5-flash-lite`. A missing key, unavailable model or invalid ranking triggers **Local ranking**. If only one side of a comparison falls back, both sides use local ordering.
 
-**Configuration and usage.** Set `GEMINI_API_KEY` and `GEMINI_ENABLED=true` on the backend. Override `GEMINI_MODEL` if needed. Generating a live plan can use one model request and comparing plans can use two. The public demo and replay use no Gemini calls. Keep sensitive material out of symptom descriptions and provider keys out of `VITE_*` variables.
+**Configuration and usage.** Set `GEMINI_API_KEY` and `GEMINI_ENABLED=true` on the backend. Override `GEMINI_MODEL` if needed. Generating a live plan can use one model request and comparing plans can use two. The public provider comparison requires a configured backend. The local role walkthrough and replay use no Gemini calls. Keep sensitive material out of symptom descriptions and provider keys out of `VITE_*` variables.
 
 ## Verify Geniffy across sessions
 
-The role picker and PC-07 walkthrough use local simulations. **Sign in** connects to FastAPI and SQLite. The two workspaces keep separate records.
+The role workspaces use local simulations. **Sign in** connects to FastAPI with PostgreSQL on Vercel or SQLite by default locally. The public provider comparison accepts only a fixed example and has no access to signed-in reports.
 
 ### Run locally on Windows
 

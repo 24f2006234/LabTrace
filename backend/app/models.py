@@ -15,6 +15,15 @@ class Identity:
     id: Mapped[str] = mapped_column(String(32), primary_key=True, default=lambda: uuid4().hex)
 
 
+class PublicDemo(Base):
+    __tablename__ = "public_demo"
+    scenario: Mapped[str] = mapped_column(primary_key=True)
+    space: Mapped[str] = mapped_column(default=lambda: uuid4().hex)
+    published: Mapped[bool] = mapped_column(default=False)
+    next_run: Mapped[int] = mapped_column(default=0)
+    result: Mapped[dict | None] = mapped_column(JSON)
+
+
 class User(Identity, Base):
     __tablename__ = "users"
     name: Mapped[str]

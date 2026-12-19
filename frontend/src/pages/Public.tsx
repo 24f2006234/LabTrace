@@ -207,10 +207,17 @@ export function Auth() {
             </Link>
           </>
         ) : pathname === "/demo" ? (
-          <p className="accessFooter">
-            Already have an account?{" "}
-            <Link to={"/sign-in" + search}>Sign in</Link>
-          </p>
+          <>
+            {!demoBuild && (
+              <Go primary to="/comparison?providers=live">
+                Try Gemini + Geniffy <ArrowRight />
+              </Go>
+            )}
+            <p className="accessFooter">
+              Already have an account?{" "}
+              <Link to={"/sign-in" + search}>Sign in</Link>
+            </p>
+          </>
         ) : (
           <Link to={"/sign-in" + search}>Sign in</Link>
         )}

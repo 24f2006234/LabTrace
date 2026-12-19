@@ -10,6 +10,16 @@ from ..services import access, events, planner
 router = APIRouter()
 
 
+@router.post("/demo/pc07")
+def public_comparison(db: Db):
+    from .. import memory
+    from ..services import public_demo
+    try:
+        return public_demo.run(db)
+    except memory.MemoryUnavailable as exc:
+        raise HTTPException(503, "Live comparison unavailable. Try again later.") from exc
+
+
 def event_view(event):
     return access.export(event, "id", "incident_id", "scope", "source_id", "status", "created_at")
 
