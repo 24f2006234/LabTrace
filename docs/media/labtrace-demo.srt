@@ -1,0 +1,87 @@
+1
+00:00:00,000 --> 00:00:07,027
+When the next class sits down at the same computer, why should they have to solve yesterday’s problem again?
+
+2
+00:00:07,067 --> 00:00:14,227
+LabTrace keeps a repair history for each machine, so one student’s experience can help the next.
+
+3
+00:00:14,267 --> 00:00:24,160
+Students report issues. Technicians investigate them. Administrators manage the lab. Let’s start as a student.
+
+4
+00:00:24,200 --> 00:00:29,960
+The dashboard shows what needs attention and gives students a quick way to report a problem.
+
+5
+00:00:30,000 --> 00:00:38,560
+On the lab floor plan, each workstation has a status. Select PC-07 to see what happened there.
+
+6
+00:00:38,600 --> 00:00:46,693
+Here are the device details and earlier reports. A QR code also takes students straight to the right record.
+
+7
+00:00:46,733 --> 00:00:55,960
+Now imagine Python can’t find TensorFlow. On PC-03, we paste the exact error into the Fault Analyzer.
+
+8
+00:00:56,000 --> 00:01:04,827
+The analyzer suggests two possibilities. The package could be missing, or the wrong Python environment could be selected.
+
+9
+00:01:04,867 --> 00:01:11,560
+The student reviews the suggested title and symptoms, then submits a report linked to this computer.
+
+10
+00:01:11,600 --> 00:01:19,693
+The student can follow suggested checks and record what worked or failed. That distinction matters for the next person.
+
+11
+00:01:19,733 --> 00:01:27,293
+Here’s a separate simulation on PC-07. A device keeps disconnecting during an upload.
+
+12
+00:01:27,333 --> 00:01:35,427
+The driver reinstall fails. Connecting through the rear port works. We confirm both outcomes.
+
+13
+00:01:35,467 --> 00:01:42,293
+Another student reports the same symptom in different words. Now compare the two plans.
+
+14
+00:01:42,333 --> 00:01:51,027
+Without memory, the checklist starts with the cable. With memory, the successful rear port check moves to the top.
+
+15
+00:01:51,067 --> 00:01:58,293
+Open the source to see the evidence behind that change. The failed attempt is also part of the record.
+
+16
+00:01:58,333 --> 00:02:07,893
+In the signed-in workflow, Geniffy can retrieve shared technical outcomes for this machine. Private comments stay out of shared memory.
+
+17
+00:02:07,933 --> 00:02:15,760
+A technician can investigate a wider pattern. Several network complaints may point to one shared switch.
+
+18
+00:02:15,800 --> 00:02:22,760
+The technician can schedule work, update its status, and record findings for the next shift.
+
+19
+00:02:22,800 --> 00:02:30,493
+Administrators can review equipment availability, incident patterns and technician workload across laboratories.
+
+20
+00:02:30,533 --> 00:02:38,560
+This replay illustrates how a previous fix could reduce repeated attempts. The example timings are simulated.
+
+21
+00:02:38,600 --> 00:02:49,560
+React connects to a FastAPI backend. Cloudflare D1 stores live records, and Geniffy supplies context for approved troubleshooting steps.
+
+22
+00:02:49,600 --> 00:02:58,227
+The class changes. The machine stays. With LabTrace, the next student can start with what worked.

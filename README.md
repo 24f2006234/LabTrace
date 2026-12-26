@@ -6,6 +6,14 @@ LabTrace helps students and technicians troubleshoot shared lab equipment. Each 
 
 On **PC-07**, a student finds that switching to a rear USB port fixes an Arduino upload problem. The next student with the same symptom can see that result and try the rear port first.
 
+## Watch the demo
+
+[![Watch the LabTrace walkthrough with English narration and captions](docs/media/labtrace-cover.jpg)](https://labtrace-eight.vercel.app/labtrace-demo.mp4)
+
+[Watch the full demo (2 min 58 sec)](https://labtrace-eight.vercel.app/labtrace-demo.mp4) · [Download the MP4 from GitHub](https://github.com/Sattwik-Das/LabTrace/raw/refs/heads/main/frontend/public/labtrace-demo.mp4) · [English subtitles](docs/media/labtrace-demo.srt)
+
+Follow a student reporting a Python error, compare two troubleshooting plans on PC-07, and see how technicians and administrators review recurring faults. The walkthrough uses sample data. The memory comparison and repair times are simulated.
+
 ## Try LabTrace online
 
 - Open the [live LabTrace website](https://labtrace-eight.vercel.app/).
@@ -13,12 +21,6 @@ On **PC-07**, a student finds that switching to a rear USB port fixes an Arduino
 - Run the [Gemini + Geniffy comparison](https://labtrace-eight.vercel.app/comparison?providers=live) without signing in. It compares two plans for the same synthetic incident, one using the confirmed PC-07 fix from Geniffy. The page shows when the result was generated and whether it came from the shared six-hour cache.
 
 [Run the demo locally](#try-the-demo) · [Verify Geniffy](#verify-geniffy-across-sessions) · [Review the code](#implementation) · [Run the checks](#verification)
-
-## The memory moment
-
-![PC-07 replay showing a failed cable change, a successful rear port and a second student recalling that fix](docs/media/replay.gif)
-
-The replay follows two students troubleshooting the same USB problem. Student A tries three fixes in 12 minutes. Student B recalls the rear-port fix and finishes in 3 minutes. The clip uses simulated timings, which are excluded from recorded results. [Watch the 5-second MP4](docs/media/replay.mp4).
 
 ## Try the demo
 
@@ -34,10 +36,6 @@ On Windows PowerShell, use `npm.cmd` if script execution is restricted. Open [lo
 1. **Find the machine.** Open **Laboratories → Computer Science Lab 01 → PC-07**. The equipment drawer shows the active incident, previous reports and repair history.
 2. **Replay the handoff.** Open **Memory impact → PC-07 example → Play**. Pause at the shared fix or jump ahead to the second student's session.
 3. **Compare the plans.** Choose **Compare plans**. In Session 1, confirm the failed driver reinstall and successful rear port, then start Student B’s session. Inspect the source and compare the first action in each column.
-
-![Selecting PC-07 on the laboratory floor plan opens its incident history and prior fixes](docs/media/floor.gif)
-
-The floor plan clip shows how selecting PC-07 opens its active incident, past reports and confirmed fixes. [Watch the 4.1-second MP4](docs/media/floor.mp4).
 
 <details>
 <summary><strong>See the simulated plans side by side</strong></summary>
