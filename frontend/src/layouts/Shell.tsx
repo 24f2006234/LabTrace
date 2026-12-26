@@ -455,7 +455,9 @@ export function Shell() {
             className="searchBox"
             onClick={() => P("Search")}
           >
-            <Search />
+            <span className="searchIcon">
+              <Search />
+            </span>
             <span className="grow">Search equipment, incidents, fixes…</span>
             <kbd>Ctrl</kbd>
             <kbd>K</kbd>

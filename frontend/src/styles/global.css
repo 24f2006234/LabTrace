@@ -332,8 +332,7 @@ aside a:hover,
   color: #6ee7b7;
 }
 .live i,
-.legend i,
-.pill:before {
+.legend i {
   background: #10b981;
   height: 8px;
   width: 8px;
@@ -431,10 +430,13 @@ aside a:hover,
   cursor: pointer;
   font-family: "JetBrains Mono", monospace;
 }
-.desk:hover rect:first-of-type,
-.desk:focus rect:first-of-type {
+.desk:hover .deskTile,
+.desk:focus-visible .deskTile {
   stroke: var(--blue);
-  stroke-width: 1.7;
+  stroke-width: 1.5;
+}
+.desk:focus {
+  outline: none;
 }
 .desk rect {
   transition:
@@ -448,6 +450,11 @@ aside a:hover,
   border-radius: 10px;
   background: var(--soft);
   color: var(--blue);
+}
+.square {
+  background: var(--surface);
+  color: var(--ink);
+  border: 1px solid var(--line);
 }
 .square svg {
   width: 24px;
@@ -571,12 +578,14 @@ aside a:hover,
   width: clamp(34px, 6vw, 42px);
   aspect-ratio: 1;
   border-radius: 9px;
-  color: var(--role-color);
-  background: color-mix(in srgb, var(--role-color) 10%, var(--surface));
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--line);
 }
 .roleIcon svg {
-  width: 21px;
-  height: 21px;
+  width: 19px;
+  height: 19px;
+  stroke-width: 1.75;
 }
 .roleOption b {
   font-size: 15px;
@@ -971,25 +980,59 @@ aside a:hover,
 .searchBox {
   display: flex;
   align-items: center;
-  gap: 10px;
-  flex: 0 1 420px;
+  gap: 12px;
+  flex: 0 1 460px;
   min-width: 0;
   height: 46px;
-  padding: 0 8px 0 16px;
-  border-radius: 14px;
+  padding: 0 8px 0 6px;
+  border-radius: 999px;
   background: var(--surface);
   border: 1px solid var(--line);
-  box-shadow: 0 1px 2px #0f172a08;
+  box-shadow:
+    0 1px 2px rgb(15 23 42 / 0.05),
+    0 8px 18px -10px rgb(15 23 42 / 0.22);
   color: var(--muted);
-  font-size: 14px;
+  font-size: 14.5px;
   text-align: left;
+  transition:
+    border-color 0.15s,
+    box-shadow 0.15s;
 }
 .searchBox:hover {
-  border-color: color-mix(in srgb, var(--blue) 45%, var(--line));
+  border-color: color-mix(in srgb, var(--blue) 35%, var(--line));
+  box-shadow:
+    0 1px 2px rgb(15 23 42 / 0.05),
+    0 10px 22px -10px rgb(37 99 235 / 0.3);
 }
-.searchBox svg {
-  width: 18px;
+.searchBox:focus-visible {
+  outline: none;
+  border-color: var(--blue);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--blue) 18%, transparent);
+}
+.searchIcon {
+  display: grid;
+  place-items: center;
   flex: none;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  color: white;
+  background: linear-gradient(180deg, #4f8cff, #2563eb);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.25),
+    0 2px 6px -1px rgb(37 99 235 / 0.45);
+}
+.searchIcon svg {
+  width: 16px;
+  height: 16px;
+  stroke-width: 2.4;
+}
+.dark .searchBox {
+  box-shadow: 0 8px 20px -10px rgb(0 0 0 / 0.6);
+}
+.searchBox kbd {
+  border-radius: 999px;
+  min-width: 26px;
 }
 .searchBox .grow {
   overflow: hidden;
@@ -1171,23 +1214,74 @@ a.card:hover,
   border-bottom: none;
 }
 .pill {
+  --tone: #64748b;
   font-size: 12px;
-  line-height: 1.4;
-  font-weight: 560;
-  border-radius: 7px;
+  line-height: 1.35;
+  font-weight: 540;
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 6px;
   align-self: flex-start;
-  padding: 4px 8px;
-  gap: 6px;
+  padding: 2px 8px 2px 6px;
+  gap: 5px;
   width: fit-content;
+  white-space: nowrap;
+}
+.pill svg {
+  width: 12px;
+  height: 12px;
+  flex: none;
+  color: var(--tone);
+}
+.pill[data-tone="green"] {
+  --tone: #16a34a;
+}
+.pill[data-tone="red"] {
+  --tone: #dc2626;
+}
+.pill[data-tone="amber"] {
+  --tone: #d97706;
+}
+.pill[data-tone="blue"] {
+  --tone: #2563eb;
+}
+.dark .pill[data-tone="green"] {
+  --tone: #4ade80;
+}
+.dark .pill[data-tone="red"] {
+  --tone: #f87171;
+}
+.dark .pill[data-tone="amber"] {
+  --tone: #fbbf24;
+}
+.dark .pill[data-tone="blue"] {
+  --tone: #60a5fa;
+}
+.dark .pill[data-tone="grey"] {
+  --tone: #94a3b8;
 }
 .item .pill {
   align-self: center;
 }
-.pill:before {
-  content: "";
-  height: 6px;
-  width: 6px;
-  background: currentColor;
+.prioIcon {
+  width: 14px;
+  height: 14px;
+  flex: none;
+}
+.prioIcon rect {
+  fill: color-mix(in srgb, var(--muted) 30%, transparent);
+}
+.prioIcon rect[data-on="true"] {
+  fill: var(--muted);
+}
+.prioIcon.urgent rect {
+  fill: #e5484d;
+}
+.prioIcon.urgent path {
+  stroke: white;
+  stroke-width: 1.8;
+  stroke-linecap: round;
 }
 .green {
   background: #dcfce7;
@@ -1617,6 +1711,12 @@ progress {
   .searchBox {
     width: auto;
     flex: 1 1 auto;
+    border-radius: 999px;
+    padding-left: 4px;
+  }
+  .searchIcon {
+    width: 32px;
+    height: 32px;
   }
   .ping {
     top: 9px;
