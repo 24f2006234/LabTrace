@@ -80,20 +80,102 @@ export function Head({
     </div>
   );
 }
-export function Pill({ s }: { s: string }) {
+export function Priority({ level }: { level: string }) {
+  if (level === "Critical")
+    return (
+      <svg viewBox="0 0 16 16" aria-hidden="true" className="prioIcon urgent">
+        <rect x="1" y="1" width="14" height="14" rx="3.5" />
+        <path d="M8 4.5v4.2M8 11.2v.3" />
+      </svg>
+    );
+  const filled = level === "High" ? 3 : level === "Medium" ? 2 : 1;
   return (
-    <span
-      className={
-        "pill " +
-        (/critical|fault|failed|escalated|offline|invalid/i.test(s)
-          ? "red"
-          : /attention|high|awaiting|temporary|open/i.test(s)
-            ? "amber"
-            : /resolved|verified|operational|successful|closed|active/i.test(s)
-              ? "green"
-              : "blue")
-      }
-    >
+    <svg viewBox="0 0 16 16" aria-hidden="true" className="prioIcon">
+      {[0, 1, 2].map((n) => (
+        <rect
+          key={n}
+          x={1.5 + n * 5}
+          y={10 - n * 3.5}
+          width="3"
+          height={4.5 + n * 3.5}
+          rx="1"
+          data-on={n < filled}
+        />
+      ))}
+    </svg>
+  );
+}
+const severities = ["Critical", "High", "Medium", "Low"];
+function tone(s: string) {
+  if (/critical|fault|failed|escalated|offline|invalid|unavailable/i.test(s))
+    return "red";
+  if (/attention|high|awaiting|temporary|open|before/i.test(s)) return "amber";
+  if (/resolved|verified|operational|successful|closed|active/i.test(s))
+    return "green";
+  if (/progress|maintenance|loading|medium/i.test(s)) return "blue";
+  return "grey";
+}
+function StatusIcon({ t }: { t: string }) {
+  if (t === "green")
+    return (
+      <svg viewBox="0 0 14 14" aria-hidden="true">
+        <circle cx="7" cy="7" r="6" fill="currentColor" />
+        <path
+          d="M4.3 7.2 6.1 9l3.6-3.8"
+          fill="none"
+          stroke="var(--surface)"
+          strokeWidth="1.6"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      </svg>
+    );
+  if (t === "red")
+    return (
+      <svg viewBox="0 0 14 14" aria-hidden="true">
+        <circle cx="7" cy="7" r="6" fill="currentColor" />
+        <path
+          d="M7 3.9v3.6M7 9.8v.1"
+          fill="none"
+          stroke="var(--surface)"
+          strokeWidth="1.6"
+          strokeLinecap="round"
+        />
+      </svg>
+    );
+  if (t === "blue")
+    return (
+      <svg viewBox="0 0 14 14" aria-hidden="true">
+        <circle
+          cx="7"
+          cy="7"
+          r="5.6"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.5"
+        />
+        <path d="M7 3.4a3.6 3.6 0 0 1 0 7.2z" fill="currentColor" />
+      </svg>
+    );
+  return (
+    <svg viewBox="0 0 14 14" aria-hidden="true">
+      <circle
+        cx="7"
+        cy="7"
+        r="5.6"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeDasharray={t === "grey" ? "2.2 1.8" : undefined}
+      />
+    </svg>
+  );
+}
+export function Pill({ s }: { s: string }) {
+  const t = tone(s);
+  return (
+    <span className="pill" data-tone={severities.includes(s) ? "severity" : t}>
+      {severities.includes(s) ? <Priority level={s} /> : <StatusIcon t={t} />}
       {s}
     </span>
   );

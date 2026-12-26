@@ -4,6 +4,7 @@ import {
   ScanLine,
   ArrowRight,
   CalendarDays,
+  MapPin,
   BadgeCheck,
   Plus,
   ChevronRight,
@@ -43,6 +44,7 @@ import {
   Head,
   Modal,
   Pill,
+  Priority,
   IncidentRows,
   Empty,
   date,
@@ -309,39 +311,36 @@ function ago(s: string) {
     month: "short",
   });
 }
-function IncidentCard({ i, reporter }: { i: Incident; reporter?: string }) {
-  const name = reporter || "Reporter";
+function IncidentCard({ i }: { i: Incident }) {
+  const worked = i.steps.filter((st) => st.outcome === "Successful").length,
+    symptom = i.symptom?.trim() || "",
+    repeatsTitle = symptom
+      .toLowerCase()
+      .startsWith(i.title.trim().toLowerCase());
   return (
     <Link className="incCard" to={"/incidents/" + i.id}>
-      <div className="thumb" data-level={i.severity}>
-        <span className="chip">{i.category}</span>
-        <div className="sheet" aria-hidden="true">
-          <span className="sheetTop">
-            <b>{i.eq}</b>
-            <span className="urgency" data-level={i.severity}>
-              {i.severity}
-            </span>
-          </span>
-          <span className="sheetText">{i.symptom || i.title}</span>
-          <span className="attempts">
-            {i.steps.slice(0, 8).map((st, n) => (
-              <i key={n} data-outcome={st.outcome} />
-            ))}
-            {i.steps.length > 0 && (
-              <em>
-                {i.steps.length} {i.steps.length === 1 ? "attempt" : "attempts"}
-              </em>
-            )}
-          </span>
-        </div>
-      </div>
-      <strong>{i.title}</strong>
-      <div className="meta">
-        <span className="avatar sm" aria-hidden="true">
-          {name[0]}
-        </span>
-        <span className="who">{name.split(" ")[0]}</span>
+      <div className="incTop">
+        <span className="incRef">{i.eq}</span>
+        <span className="incCat">{i.category}</span>
         <time dateTime={i.updated}>{ago(i.updated)}</time>
+      </div>
+      <strong className="incTitle">{i.title}</strong>
+      {symptom && !repeatsTitle && <p className="incText">{symptom}</p>}
+      {i.steps.length > 0 && (
+        <span className="tries" data-worked={worked > 0}>
+          {worked && i.steps.length === 1
+            ? "Worked on the first attempt"
+            : worked
+              ? worked + " of " + i.steps.length + " attempts worked"
+              : i.steps.length +
+                (i.steps.length === 1 ? " attempt so far" : " attempts so far")}
+        </span>
+      )}
+      <div className="incFoot">
+        <span className="prio" data-level={i.severity}>
+          <Priority level={i.severity} />
+          {i.severity}
+        </span>
         <Pill s={i.status} />
       </div>
     </Link>
@@ -513,25 +512,42 @@ export default function Operations() {
       weekday: "long",
       day: "numeric",
       month: "long",
+      year: "numeric",
     });
   return (
     <div className="dashboardView">
-      <Head
-        title={greeting + ", " + user!.name.split(" ")[0]}
-        sub={
-          today +
-          " · " +
-          user!.role +
-          " workspace · " +
-          (staff
-            ? live
-              ? "LabTrace"
-              : "Demo Institute"
-            : lab
-              ? lab.name + " · " + lab.location
-              : "No laboratory")
-        }
-      />
+      <header className="head hello">
+        <div>
+          <p className="helloDate">
+            <time dateTime={new Date().toISOString().slice(0, 10)}>
+              {today}
+            </time>
+          </p>
+          <h1>
+            {greeting}, {user!.name.split(" ")[0]}
+          </h1>
+          <div className="helloMeta">
+            <span className="helloRole">{user!.role}</span>
+            <span className="helloPlace">
+              <MapPin aria-hidden="true" />
+              {staff ? (
+                live ? (
+                  "LabTrace"
+                ) : (
+                  "Demo Institute"
+                )
+              ) : lab ? (
+                <>
+                  {lab.name}
+                  <span>{lab.location}</span>
+                </>
+              ) : (
+                "No laboratory assigned"
+              )}
+            </span>
+          </div>
+        </div>
+      </header>
       <nav className="quick" aria-label="Quick actions">
         {(
           [
@@ -665,11 +681,7 @@ export default function Operations() {
         {view === "grid" ? (
           <div className={"incGrid" + (expanded ? " expanded" : "")}>
             {rows.slice(0, expanded ? undefined : 8).map((i) => (
-              <IncidentCard
-                key={i.id}
-                i={i}
-                reporter={users.find((u) => u.id === i.reporter)?.name}
-              />
+              <IncidentCard key={i.id} i={i} />
             ))}
           </div>
         ) : (
