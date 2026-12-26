@@ -7,6 +7,13 @@
     "floor",
     "description"
   ],
+  "public_demo": [
+    "scenario",
+    "space",
+    "published",
+    "next_run",
+    "result"
+  ],
   "users": [
     "id",
     "name",

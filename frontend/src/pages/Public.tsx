@@ -387,6 +387,11 @@ export function Auth() {
                 </a>
               );
             })()}
+            {!demoBuild && (
+              <Go primary to="/comparison?providers=live">
+                Try Gemini + Geniffy <ArrowRight />
+              </Go>
+            )}
             <p className="accessFooter">
               Already have an account?{" "}
               {demoBuild ? (

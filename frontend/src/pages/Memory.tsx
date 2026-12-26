@@ -1,4 +1,4 @@
-import { live, request } from "../services/api";
+import { demoBuild, live, request } from "../services/api";
 import { mutate } from "../stores/workspace";
 import { LivePlan, Explorer } from "../features/memory/LiveMemory";
 import { ai } from "../features/ai/service";
@@ -182,6 +182,9 @@ function Workspace({ i }: { i: Incident }) {
         title="Troubleshooting"
         sub={live ? "Geniffy · Server workflows" : "Geniffy · Simulated memory"}
       >
+        {!live && !demoBuild && (
+          <Go to="/comparison?providers=live">Try Gemini + Geniffy on PC-07</Go>
+        )}
         <Go to={"/incidents/" + i.id}>{i.id}</Go>
         {!done(i) && (staff || i.reporter === uid) && (
           <Go to={"/analyzer?eq=" + i.eq + "&incident=" + i.id}>

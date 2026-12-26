@@ -18,7 +18,7 @@ import {
   BookOpenCheck,
   Stethoscope,
 } from "lucide-react";
-import { live } from "../services/api";
+import { live, demoBuild } from "../services/api";
 import { saveJob } from "../services/workspace";
 import {
   useLab,
@@ -742,6 +742,11 @@ export default function Operations() {
             <Link className="dashLink" to="/impact">
               Memory impact &amp; replay <ArrowRight />
             </Link>
+            {!live && !demoBuild && (
+              <Link className="dashLink" to="/comparison?providers=live">
+                Try Gemini + Geniffy <ArrowRight />
+              </Link>
+            )}
             {verified.length > 1 && (
               <div className="fixControls">
                 <button

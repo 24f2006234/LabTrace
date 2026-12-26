@@ -14,6 +14,15 @@ CREATE TABLE laboratories (
 
 CREATE INDEX ix_laboratories_organisation_id ON laboratories (organisation_id);
 
+CREATE TABLE public_demo (
+	scenario VARCHAR NOT NULL,
+	space VARCHAR NOT NULL,
+	published BOOLEAN NOT NULL,
+	next_run INTEGER NOT NULL,
+	result JSON,
+	PRIMARY KEY (scenario)
+);
+
 CREATE TABLE users (
 	name VARCHAR NOT NULL,
 	username VARCHAR NOT NULL,

@@ -17,3 +17,4 @@ __pycache__/
 .wrangler/
 .dev.vars*
 cloudflare/wrangler.local.jsonc
+.vercel/

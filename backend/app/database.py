@@ -11,6 +11,12 @@ class Base(DeclarativeBase):
 
 
 def make_engine(url: str, **options):
+    if url.startswith(("postgresql://", "postgres://", "postgresql+psycopg://")):
+        from sqlalchemy.pool import NullPool
+
+        # Use the provider's pooled endpoint across serverless instances.
+        dsn = "postgresql+psycopg://" + url.split("://", 1)[1]
+        return create_engine(dsn, **{"poolclass": NullPool, **options}, connect_args={"prepare_threshold": None})
     engine = create_engine(url, connect_args={"check_same_thread": False} if url.startswith("sqlite") else {}, **options)
     if url.startswith("sqlite"):
         @event.listens_for(engine, "connect")
