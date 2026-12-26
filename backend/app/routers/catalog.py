@@ -1,25 +1,50 @@
 from collections import Counter
 from typing import Annotated
 
-from fastapi import APIRouter, Cookie, HTTPException, Response
+from fastapi import APIRouter, Cookie, Header, HTTPException, Request, Response
+from fastapi.responses import RedirectResponse
 from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 
 from ..auth import Actor, COOKIE, DUMMY_HASH, Db, enabled, passwords, public_user, require, sign_in, token_hash
 from ..models import Equipment, Incident, IncidentDetails, Laboratory, LoginSession, MemoryEvent, TroubleshootingOutcome, TroubleshootingSession, User, utcnow
-from ..schemas import EquipmentInput, HealthUpdate, IncidentInput, Login
-from ..services import access, workspace
+from ..config import settings
+from ..schemas import AccountRole, EquipmentInput, HealthUpdate, IncidentInput, Login, Registration
+from ..services import access, cloudflare_access, registration, workspace
 
 router = APIRouter()
+
+
+@router.get("/auth/options")
+def options():
+    return {"cloudflare": cloudflare_access.configured(), "signup": settings().self_signup}
+
+
+@router.post("/auth/register", status_code=201)
+def register(body: Registration, db: Db, request: Request):
+    return registration.register(db, body, request.client.host if request.client else "unknown")
+
+
+@router.get("/auth/cloudflare")
+def cloudflare_login(db: Db, cf_access_jwt_assertion: Annotated[str | None, Header()] = None,
+                     role: AccountRole | None = None):
+    user, expires = cloudflare_access.identify(db, cf_access_jwt_assertion)
+    response = RedirectResponse("/dashboard?live", status_code=303, headers={"Cache-Control": "no-store"})
+    sign_in(db, user, response, expires, role=role)
+    response.set_cookie("lt_access", "1", secure=True, samesite="lax", max_age=28800)
+    return response
 
 
 @router.post("/auth/login")
 def login(body: Login, db: Db, response: Response):
     user = db.scalar(select(User).where(User.username == body.username.lower()))
     valid = passwords.verify(body.password, user.password_hash if user else DUMMY_HASH)
-    if not user or not valid or not enabled(db, user):
+    if not user or not valid:
         raise HTTPException(401, "Incorrect username or password.")
-    sign_in(db, user, response)
+    if not enabled(db, user):
+        raise HTTPException(401, "This account isn't active yet. An administrator needs to approve it.")
+    sign_in(db, user, response, role=body.role)
+    response.delete_cookie("lt_access")
     return public_user(user)
 
 
@@ -30,6 +55,7 @@ def logout(db: Db, response: Response, labtrace_session: Annotated[str | None, C
         db.delete(record)
         db.commit()
     response.delete_cookie(COOKIE, path="/api", samesite="strict")
+    response.delete_cookie("lt_access")
 
 
 @router.get("/auth/me")

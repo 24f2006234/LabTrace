@@ -16,7 +16,7 @@ import {
 } from "../domain/models";
 import { live, request, ApiError, message } from "../services/api";
 import { empty, load } from "../services/workspace";
-import type { Account } from "../services/contracts";
+import type { Account, Role } from "../services/contracts";
 export { baseUrl } from "../services/api";
 let current: AbortController | undefined;
 function clearLive() {
@@ -44,8 +44,8 @@ export async function refresh() {
     useStore.setState({ loadError: message(e) });
   }
 }
-export async function login(username: string, password: string) {
-  await request("/auth/login", "POST", { username, password });
+export async function login(username: string, password: string, role?: Role) {
+  await request("/auth/login", "POST", { username, password, role });
   await refresh();
 }
 export async function logout() {
@@ -54,8 +54,13 @@ export async function logout() {
     return true;
   }
   try {
+    const access = document.cookie.split("; ").includes("lt_access=1");
     await request("/auth/logout", "POST");
     clearLive();
+    if (access) {
+      location.assign("/cdn-cgi/access/logout");
+      return false;
+    }
     return true;
   } catch (e) {
     toast.error(message(e));
@@ -116,7 +121,7 @@ export function save(key: string, value: unknown) {
 }
 export const useStore = create<State>(() => ({
   db: live ? empty() : upgrade(read("records", seed())),
-  uid: live ? "" : read("user", ""),
+  uid: live ? "" : (sessionStorage.getItem("lt:demoUser") ?? read("user", "")),
   loadError: "",
   theme: read("theme", "system"),
   landingTheme: read<"light" | "dark">("landingTheme", "light"),
@@ -125,7 +130,7 @@ export const useStore = create<State>(() => ({
 }));
 export function session(uid: string) {
   if (live) throw Error("Demo session disabled");
-  save("user", uid);
+  sessionStorage.setItem("lt:demoUser", uid);
   useStore.setState({ uid });
 }
 export function preference<K extends "theme" | "memory" | "landingTheme">(

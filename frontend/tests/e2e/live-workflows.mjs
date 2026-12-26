@@ -39,7 +39,18 @@ async function route(path) {
   assert.equal(await p.getByText("Unable to load this view").count(), 0, path);
 }
 async function login(role) {
-  await route("/sign-in");
+  const label = {
+    student: "Student",
+    technician: "Technician",
+    admin: "Administrator",
+  }[role];
+  if (label) {
+    await route("/demo");
+    await p.getByRole("link", { name: "Sign in as " + label }).click();
+    await text(label + " sign in").waitFor();
+  } else {
+    await route("/sign-in");
+  }
   await field("Username").fill(role);
   await field("Password").fill(password);
   await p.getByRole("button", { name: "Sign in", exact: true }).click();

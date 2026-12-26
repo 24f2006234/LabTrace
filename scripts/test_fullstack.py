@@ -49,6 +49,7 @@ def main():
         db = Path(tmp) / "isolated.db"
         site, api = origin(), origin()
         env = dict(os.environ, DATABASE_URL=f"sqlite:///{db.as_posix()}", FRONTEND_ORIGIN=site,
+                   D1_WORKER_URL="", ACCESS_TEAM="", ACCESS_USERS="{}",
                    SECRET_KEY=secrets.token_hex(32), GEMINI_ENABLED="false", GENIFFY_API_KEY="", GEMINI_API_KEY="")
         client = dict(os.environ, LABTRACE_API_PROXY=api, VITE_USE_MOCKS="false", VITE_API_BASE_URL="/api")
         subprocess.run([sys.executable, "seed.py"], env=env, cwd=API, check=True)

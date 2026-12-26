@@ -1,10 +1,17 @@
 import { seed } from "../mocks/seed";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { ArrowRight, GraduationCap, Wrench, Building2 } from "lucide-react";
+import {
+  ArrowRight,
+  GraduationCap,
+  Wrench,
+  Building2,
+  MailCheck,
+  UserPlus,
+} from "lucide-react";
 
 import { toast } from "sonner";
-import { live, demoBuild, message } from "../services/api";
+import { baseUrl, live, demoBuild, message, request } from "../services/api";
 import {
   useLab,
   api,
@@ -16,15 +23,44 @@ import {
 } from "../stores/workspace";
 import { upgrade } from "../mocks/scenarios";
 import { roles, id } from "../domain/models";
+import type { Role } from "../services/contracts";
+import { roleMap } from "../services/workspace";
 import { Logo, B, Go } from "../components/ui";
 export { Landing } from "./Landing";
+const accountRoles = Object.keys(roleMap) as Role[];
 export function Auth() {
   const { pathname, search } = useLocation(),
     nav = useNavigate(),
     { users, labs } = useLab();
   const [error, Err] = useState(""),
     [busy, setBusy] = useState(false);
-  const next = new URLSearchParams(search).get("next") || "/dashboard";
+  const [access, setAccess] = useState(false),
+    [signup, setSignup] = useState<"off" | "approval" | "open" | "">(""),
+    [requested, setRequested] = useState(false);
+  useEffect(() => {
+    if (!live || !["/sign-in", "/register"].includes(pathname)) return;
+    request<{ cloudflare: boolean; signup?: "off" | "approval" | "open" }>(
+      "/auth/options",
+    )
+      .then((options) => {
+        setAccess(options.cloudflare);
+        setSignup(options.signup ?? "off");
+      })
+      .catch(() => {
+        setAccess(false);
+        setSignup("off");
+      });
+  }, [pathname]);
+  const liveSignup =
+    live &&
+    pathname === "/register" &&
+    (signup === "approval" || signup === "open");
+  const params = new URLSearchParams(search);
+  const role =
+    live && pathname === "/sign-in"
+      ? accountRoles.find((key) => key === params.get("role"))
+      : undefined;
+  const next = params.get("next") || "/dashboard";
   const target =
     next.startsWith("/") && !next.startsWith("//") && !/[\\\r\n\t]/.test(next)
       ? next
@@ -36,7 +72,7 @@ export function Auth() {
   const title =
     (
       {
-        "/demo": "Choose a demo role",
+        "/demo": demoBuild ? "Choose a demo role" : "Choose your role",
         "/register": "Create account",
         "/forgot-password": "Forgot password",
         "/reset-password": "Reset password",
@@ -46,65 +82,105 @@ export function Auth() {
     <main className="auth access">
       <Logo />
       <section className="card stack">
-        <h1>{title}</h1>
+        <h1>{role ? roleMap[role] + " sign in" : title}</h1>
         <p>
           {pathname === "/demo"
-            ? "Explore a workspace with sample data. No account needed."
-            : live
-              ? "LabTrace server · Sign in with your assigned account."
-              : "Local demo only · Use fictional details and a test password."}
+            ? demoBuild
+              ? "Explore a workspace with sample data. No account needed."
+              : "Try a role with sample data or sign in with your assigned account."
+            : liveSignup
+              ? signup === "open"
+                ? "Create a student account on the LabTrace server."
+                : "Request a student account. An administrator approves new accounts before first sign-in."
+              : live
+                ? "LabTrace server · Sign in with your assigned account."
+                : "Local demo only · Use fictional details and a test password."}
         </p>
         {pathname === "/demo" ? (
           <div className="roleOptions">
             {roles.map((r, j) => {
               const Icon = [GraduationCap, Wrench, Building2][j];
+              const key = accountRoles.find((key) => roleMap[key] === r)!;
+              const signIn = new URLSearchParams({
+                live: "1",
+                role: key,
+                next: target,
+              });
               return (
-                <button
-                  className="roleOption"
-                  data-role={r}
-                  key={r}
-                  onClick={() => {
-                    if (live) {
-                      const demo = upgrade(read("records", seed()));
-                      const picked = demo.users.find(
-                        (u) => u.role === r && u.active,
-                      );
-                      if (!picked)
-                        return Err("No active account for this role");
-                      if (!save("user", picked.id)) return;
-                      sessionStorage.setItem("lt:demo", "1");
-                      location.assign(target);
-                      return;
-                    }
-                    const u = users.find((u) => u.role === r && u.active);
-                    if (u) enter(u.id);
-                    else Err("No active account for this role");
-                  }}
-                >
-                  <span className="roleIcon">
-                    <Icon />
-                  </span>
-                  <span>
-                    <b>{r}</b>
-                    <small>
-                      {
-                        [
-                          "Report issues and troubleshoot",
-                          "Manage repairs and verify memories",
-                          "Manage labs, people and analytics",
-                        ][j]
+                <div className="roleChoice" key={r} data-role={r}>
+                  <button
+                    className="roleOption"
+                    aria-label={"Try demo as " + r}
+                    onClick={() => {
+                      if (live) {
+                        const demo = upgrade(read("records", seed()));
+                        const picked = demo.users.find(
+                          (u) => u.role === r && u.active,
+                        );
+                        if (!picked)
+                          return Err("No active account for this role");
+                        sessionStorage.setItem("lt:demoUser", picked.id);
+                        sessionStorage.setItem("lt:demo", "1");
+                        const destination = new URL(target, location.origin);
+                        destination.searchParams.delete("live");
+                        location.assign(destination.href);
+                        return;
                       }
-                    </small>
-                  </span>
-                  <ArrowRight />
-                </button>
+                      const u = users.find((u) => u.role === r && u.active);
+                      if (u) enter(u.id);
+                      else Err("No active account for this role");
+                    }}
+                  >
+                    <span className="roleIcon">
+                      <Icon />
+                    </span>
+                    <span>
+                      <b>{r}</b>
+                      <small>
+                        {
+                          [
+                            "Report issues and troubleshoot",
+                            "Manage repairs and verify memories",
+                            "Manage labs, people and analytics",
+                          ][j]
+                        }
+                      </small>
+                    </span>
+                    <span className="tryDemo">
+                      Try demo <ArrowRight size={15} />
+                    </span>
+                  </button>
+                  {!demoBuild && (
+                    <a
+                      className="roleLogin"
+                      href={"/sign-in?" + signIn}
+                      aria-label={"Sign in as " + r}
+                    >
+                      Sign in
+                    </a>
+                  )}
+                </div>
               );
             })}
           </div>
-        ) : live && pathname !== "/sign-in" ? (
+        ) : requested ? (
+          <div className="signupDone" role="status">
+            <MailCheck aria-hidden="true" />
+            <b>Request sent</b>
+            <p>
+              Your student account is saved and waiting for approval. You can
+              sign in once an administrator activates it.
+            </p>
+            <Go primary to="/sign-in">
+              Back to sign in
+            </Go>
+          </div>
+        ) : live && pathname !== "/sign-in" && !liveSignup ? (
           <p role="status">
             {pathname === "/register"
-              ? "An administrator can create your account."
+              ? signup === ""
+                ? "Checking sign-up availability…"
+                : "Sign-up is closed. An administrator can create your account."
               : "Password recovery is unavailable. Contact your administrator."}
           </p>
         ) : (
@@ -116,11 +192,37 @@ export function Auth() {
                 email = String(f.get("email")).trim().toLowerCase(),
                 password = String(f.get("password")),
                 u = users.find((x) => x.email === email);
+              if (live && liveSignup) {
+                if (password !== String(f.get("confirm")))
+                  return Err("Passwords don't match");
+                setBusy(true);
+                Err("");
+                try {
+                  const result = await request<{ status: string }>(
+                    "/auth/register",
+                    "POST",
+                    {
+                      name: String(f.get("name")).trim(),
+                      username: email,
+                      password,
+                    },
+                  );
+                  if (result.status === "active") {
+                    await login(email, password);
+                    enter("");
+                  } else setRequested(true);
+                } catch (e) {
+                  Err(message(e));
+                } finally {
+                  setBusy(false);
+                }
+                return;
+              }
               if (live) {
                 setBusy(true);
                 Err("");
                 try {
-                  await login(email, password);
+                  await login(email, password, role);
                   enter("");
                 } catch (e) {
                   Err(message(e));
@@ -166,13 +268,33 @@ export function Auth() {
             {pathname === "/register" && (
               <label>
                 Name
-                <input name="name" pattern=".*\\S.*" required />
+                <input
+                  name="name"
+                  autoComplete="name"
+                  pattern={liveSignup ? ".*\\S.*\\S.*" : ".*\\S.*"}
+                  maxLength={120}
+                  required
+                />
               </label>
             )}
             {pathname !== "/reset-password" && (
               <label>
                 {live ? "Username" : "Email"}
-                <input type={live ? "text" : "email"} name="email" required />
+                <input
+                  type={live ? "text" : "email"}
+                  name="email"
+                  autoComplete="username"
+                  required
+                  {...(liveSignup && {
+                    pattern: "[A-Za-z0-9][A-Za-z0-9._\\-]{2,39}",
+                    title: "3–40 letters, numbers, dots, dashes or underscores",
+                  })}
+                />
+                {liveSignup && (
+                  <small>
+                    3–40 letters, numbers, dots, dashes or underscores.
+                  </small>
+                )}
               </label>
             )}
             {pathname !== "/forgot-password" && (
@@ -181,21 +303,53 @@ export function Auth() {
                 <input
                   name="password"
                   type="password"
-                  minLength={live ? 1 : 6}
+                  autoComplete={
+                    pathname === "/sign-in"
+                      ? "current-password"
+                      : "new-password"
+                  }
+                  minLength={liveSignup ? 10 : live ? 1 : 6}
+                  required
+                />
+                {liveSignup && <small>At least 10 characters.</small>}
+              </label>
+            )}
+            {liveSignup && (
+              <label>
+                Confirm password
+                <input
+                  name="confirm"
+                  type="password"
+                  autoComplete="new-password"
+                  minLength={10}
                   required
                 />
               </label>
             )}
             <B disabled={busy}>
               {busy
-                ? "Signing in…"
-                : pathname === "/forgot-password"
-                  ? "Continue to local reset"
-                  : title}
+                ? liveSignup
+                  ? "Sending request…"
+                  : "Signing in…"
+                : liveSignup
+                  ? signup === "open"
+                    ? "Create account"
+                    : "Request account"
+                  : pathname === "/forgot-password"
+                    ? "Continue to local reset"
+                    : title}
             </B>
           </form>
         )}
-        {!live && !demoBuild && (
+        {live && pathname === "/sign-in" && access && (
+          <a
+            className="roleOption"
+            href={baseUrl + "/auth/cloudflare" + (role ? "?role=" + role : "")}
+          >
+            Continue with Cloudflare Access <ArrowRight />
+          </a>
+        )}
+        {!live && !demoBuild && pathname !== "/demo" && (
           <a href="/sign-in?live">Return to live sign in</a>
         )}
         {error && <p role="alert">{error}</p>}
@@ -207,15 +361,50 @@ export function Auth() {
             </Link>
           </>
         ) : pathname === "/demo" ? (
-          <p className="accessFooter">
-            Already have an account?{" "}
-            <Link to={"/sign-in" + search}>Sign in</Link>
-          </p>
-        ) : (
+          <>
+            {(() => {
+              const content = (
+                <>
+                  <span className="roleIcon">
+                    <UserPlus />
+                  </span>
+                  <span className="grow">
+                    <b>New to LabTrace?</b>
+                    <small>Create a student account for your lab</small>
+                  </span>
+                  <span className="tryDemo">
+                    Create account <ArrowRight size={15} />
+                  </span>
+                </>
+              );
+              return demoBuild ? (
+                <Link className="signupCta" to="/register">
+                  {content}
+                </Link>
+              ) : (
+                <a className="signupCta" href="/register?live">
+                  {content}
+                </a>
+              );
+            })()}
+            <p className="accessFooter">
+              Already have an account?{" "}
+              {demoBuild ? (
+                <Link to={"/sign-in" + search}>Sign in</Link>
+              ) : (
+                <a href={"/sign-in?live&next=" + encodeURIComponent(target)}>
+                  Sign in without choosing a role
+                </a>
+              )}
+            </p>
+          </>
+        ) : requested ? null : (
           <Link to={"/sign-in" + search}>Sign in</Link>
         )}
         {pathname !== "/demo" && (
-          <Go to={"/demo" + search}>Choose a demo role</Go>
+          <Go to={"/demo?next=" + encodeURIComponent(target)}>
+            {role ? "Choose another role" : "Choose a demo role"}
+          </Go>
         )}
       </section>
     </main>

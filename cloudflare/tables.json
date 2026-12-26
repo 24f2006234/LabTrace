@@ -1,0 +1,116 @@
+{
+  "laboratories": [
+    "id",
+    "organisation_id",
+    "name",
+    "building",
+    "floor",
+    "description"
+  ],
+  "users": [
+    "id",
+    "name",
+    "username",
+    "password_hash",
+    "role",
+    "organisation_id"
+  ],
+  "account_settings": [
+    "user_id",
+    "active",
+    "lab_id",
+    "mute",
+    "private",
+    "read_ids"
+  ],
+  "equipment": [
+    "id",
+    "laboratory_id",
+    "asset_code",
+    "name",
+    "equipment_type",
+    "manufacturer",
+    "model",
+    "operating_system",
+    "specifications",
+    "status",
+    "position"
+  ],
+  "lab_layouts": [
+    "lab_id",
+    "supervisor",
+    "cols",
+    "archived"
+  ],
+  "login_sessions": [
+    "token_hash",
+    "user_id",
+    "expires_at"
+  ],
+  "archived_assets": [
+    "equipment_id"
+  ],
+  "incidents": [
+    "id",
+    "equipment_id",
+    "user_id",
+    "symptoms",
+    "category",
+    "severity",
+    "status",
+    "created_at",
+    "resolved_at"
+  ],
+  "work_orders": [
+    "id",
+    "equipment_id",
+    "technician_id",
+    "date",
+    "status",
+    "note",
+    "updated_at"
+  ],
+  "incident_activity": [
+    "id",
+    "incident_id",
+    "user_id",
+    "text",
+    "evidence",
+    "created_at"
+  ],
+  "incident_details": [
+    "incident_id",
+    "technician_id",
+    "details"
+  ],
+  "troubleshooting_sessions": [
+    "id",
+    "incident_id",
+    "user_id",
+    "memory_enabled",
+    "workflow",
+    "state",
+    "created_at",
+    "completed_at"
+  ],
+  "outcomes": [
+    "id",
+    "session_id",
+    "action_id",
+    "action",
+    "result",
+    "feedback",
+    "verification",
+    "created_at"
+  ],
+  "memory_events": [
+    "id",
+    "equipment_id",
+    "incident_id",
+    "outcome_id",
+    "scope",
+    "source_id",
+    "status",
+    "created_at"
+  ]
+}

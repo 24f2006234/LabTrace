@@ -30,6 +30,15 @@ def seed(db):
 
 
 if __name__ == "__main__":
+    from app.config import settings
+    if settings().d1_worker_url:
+        from app.d1 import d1_session
+        from urllib.parse import urlsplit
+        if urlsplit(settings().d1_worker_url).hostname != "127.0.0.1":
+            raise SystemExit("Demo passwords are restricted to local D1.")
+        with d1_session() as session:
+            seed(session)
+        raise SystemExit(0)
     Base.metadata.create_all(engine)
     with SessionLocal() as session:
         seed(session)

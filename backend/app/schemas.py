@@ -11,9 +11,19 @@ Severity = Literal["low", "medium", "high"]
 EquipmentStatus = Literal["operational", "attention", "faulty", "maintenance"]
 
 
+AccountRole = Literal["student", "technician", "admin"]
+
+
 class Login(BaseModel):
     username: Text
     password: Text
+    role: AccountRole | None = None
+
+
+class Registration(BaseModel):
+    name: Annotated[str, StringConstraints(strip_whitespace=True, min_length=2, max_length=120)]
+    username: Annotated[str, StringConstraints(strip_whitespace=True, pattern=r"^[A-Za-z0-9][A-Za-z0-9._-]{2,39}$")]
+    password: str = Field(min_length=10, max_length=500)
 
 
 def validate_attachment(value: str):
@@ -165,7 +175,7 @@ class Profile(BaseModel):
 class Account(BaseModel):
     name: Text
     username: Text
-    role: Literal["student", "technician", "admin"]
+    role: AccountRole
     active: bool
     lab_id: str | None = None
     password: str | None = Field(default=None, min_length=8, max_length=500)

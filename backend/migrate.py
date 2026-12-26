@@ -20,5 +20,11 @@ def migrate(target):
 
 
 if __name__ == "__main__":
-    migrate(engine)
+    from app.config import settings
+    if settings().d1_worker_url:
+        from app.d1 import d1_session
+        with d1_session():
+            pass
+    else:
+        migrate(engine)
     print("LabTrace workspace schema ready.")

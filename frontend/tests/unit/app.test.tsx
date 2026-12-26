@@ -53,7 +53,7 @@ describe("Local LabTrace workflows", () => {
       </MemoryRouter>,
     );
     fireEvent.click(screen.getByText("Technician"));
-    expect(read("user", "")).toBe("U1");
+    expect(sessionStorage.getItem("lt:demoUser")).toBe("U1");
     expect(screen.getByText("Logged in")).toBeTruthy();
   });
   it("protects restricted routes by role", () => {

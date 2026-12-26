@@ -17,7 +17,8 @@ def main():
     subprocess.run([sys.executable, "migrate.py"], cwd=API, check=True)
     services = []
     client = {k: v for k, v in os.environ.items() if k.upper() not in {
-        "GENIFFY_API_KEY", "GEMINI_API_KEY", "SECRET_KEY", "DATABASE_URL"
+        "GENIFFY_API_KEY", "GEMINI_API_KEY", "SECRET_KEY", "DATABASE_URL",
+        "D1_SECRET", "ACCESS_USERS", "CLOUDFLARE_API_TOKEN"
     }}
     try:
         services.append(subprocess.Popen(

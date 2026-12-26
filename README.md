@@ -58,6 +58,8 @@ The tracker counts successful and failed attempts and measures elapsed time from
 
 ## Verify Geniffy across sessions
 
+For a fresh Cloudflare D1 workspace with password login and optional Cloudflare Access email sign-in, follow the [Cloudflare setup guide](docs/CLOUDFLARE.md). Start the local Worker before the app when using emulated D1.
+
 The role picker and PC-07 walkthrough use local simulations. **Sign in** connects to FastAPI and SQLite. The two workspaces keep separate records.
 
 ### Run locally on Windows

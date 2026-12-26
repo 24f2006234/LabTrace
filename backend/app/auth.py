@@ -45,13 +45,20 @@ def require(user: User, *roles: str):
         raise HTTPException(403, "Your role cannot perform this action.")
 
 
-def sign_in(db: Session, user: User, response: Response):
+def sign_in(db: Session, user: User, response: Response, expires: int | None = None, *, role: str | None = None):
+    if role is not None and user.role != role:
+        raise HTTPException(403, "This account has a different role. Choose the role assigned to your account.")
+    lifetime = 8 * 3600
+    if expires is not None:
+        lifetime = min(lifetime, expires - int(utcnow().timestamp()))
+        if lifetime <= 0:
+            raise HTTPException(401, "Access assertion expired.")
     token = secrets.token_urlsafe(32)
     db.execute(delete(LoginSession).where(LoginSession.expires_at < utcnow()))
-    db.add(LoginSession(token_hash=token_hash(token), user_id=user.id, expires_at=utcnow() + timedelta(hours=8)))
+    db.add(LoginSession(token_hash=token_hash(token), user_id=user.id, expires_at=utcnow() + timedelta(seconds=lifetime)))
     db.commit()
     response.set_cookie(COOKIE, token, httponly=True, secure=settings().frontend_origin.startswith("https://"),
-                        samesite="strict", max_age=8 * 3600, path="/api")
+                        samesite="strict", max_age=lifetime, path="/api")
 
 
 def public_user(user: User):

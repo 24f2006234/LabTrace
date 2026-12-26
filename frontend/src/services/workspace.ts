@@ -20,7 +20,11 @@ import {
   type Laboratory,
   type MaintenanceRecord,
 } from "../domain/models";
-const roleMap = { student: roles[0], technician: roles[1], admin: roles[2] };
+export const roleMap = {
+  student: roles[0],
+  technician: roles[1],
+  admin: roles[2],
+};
 const conditions: Health[] = [
   "operational",
   "attention",

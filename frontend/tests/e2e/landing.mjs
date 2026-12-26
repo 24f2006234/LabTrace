@@ -84,7 +84,9 @@ try {
   await page.evaluate(() => window.scrollTo(0, 0));
   await click(".lead a[href='/demo']");
   await page.waitForURL("**/demo");
-  await page.getByText("Choose a demo role", { exact: true }).waitFor();
+  await page
+    .getByRole("heading", { name: /Choose (your|a demo) role/ })
+    .waitFor();
   await page.goto("/");
   await click("header .sign");
   await page.waitForURL("**/sign-in");

@@ -11,14 +11,23 @@ import {
   Monitor,
   CircleAlert,
   Building2,
-  Users,
   Wrench,
   CheckCircle2,
-  TriangleAlert,
+  LayoutGrid,
+  List,
+  BookOpenCheck,
+  Stethoscope,
 } from "lucide-react";
 import { live } from "../services/api";
 import { saveJob } from "../services/workspace";
-import { useLab, change, jobUpdate, mutate } from "../stores/workspace";
+import {
+  useLab,
+  change,
+  jobUpdate,
+  mutate,
+  read,
+  save,
+} from "../stores/workspace";
 import {
   id,
   severities,
@@ -202,11 +211,13 @@ function EquipmentStatus({
   selected,
   setSelected,
   devices,
+  recurring,
   to,
 }: {
   selected: string;
   setSelected: (name: string) => void;
   devices: Equipment[];
+  recurring: { id: string; count: number }[];
   to: string;
 }) {
   const groups = statuses.map((name) => ({
@@ -255,6 +266,17 @@ function EquipmentStatus({
       ) : (
         <Empty text="No equipment registered yet." />
       )}
+      {recurring.length > 0 && (
+        <div className="mostReported">
+          <small>Most reported</small>
+          {recurring.map((e) => (
+            <Link key={e.id} className="repChip" to={"/equipment/" + e.id}>
+              <b>{e.id}</b>
+              {e.count}
+            </Link>
+          ))}
+        </div>
+      )}
       {current && (
         <Modal
           title={current.name + " (" + current.items.length + ")"}
@@ -273,6 +295,56 @@ function EquipmentStatus({
         </Modal>
       )}
     </section>
+  );
+}
+
+function ago(s: string) {
+  const mins = Math.round((Date.now() - new Date(s).getTime()) / 60000);
+  if (mins < 1) return "Just now";
+  if (mins < 60) return mins + "m ago";
+  if (mins < 1440) return Math.round(mins / 60) + "h ago";
+  if (mins < 10080) return Math.round(mins / 1440) + "d ago";
+  return new Date(s).toLocaleDateString("en-GB", {
+    day: "numeric",
+    month: "short",
+  });
+}
+function IncidentCard({ i, reporter }: { i: Incident; reporter?: string }) {
+  const name = reporter || "Reporter";
+  return (
+    <Link className="incCard" to={"/incidents/" + i.id}>
+      <div className="thumb" data-level={i.severity}>
+        <span className="chip">{i.category}</span>
+        <div className="sheet" aria-hidden="true">
+          <span className="sheetTop">
+            <b>{i.eq}</b>
+            <span className="urgency" data-level={i.severity}>
+              {i.severity}
+            </span>
+          </span>
+          <span className="sheetText">{i.symptom || i.title}</span>
+          <span className="attempts">
+            {i.steps.slice(0, 8).map((st, n) => (
+              <i key={n} data-outcome={st.outcome} />
+            ))}
+            {i.steps.length > 0 && (
+              <em>
+                {i.steps.length} {i.steps.length === 1 ? "attempt" : "attempts"}
+              </em>
+            )}
+          </span>
+        </div>
+      </div>
+      <strong>{i.title}</strong>
+      <div className="meta">
+        <span className="avatar sm" aria-hidden="true">
+          {name[0]}
+        </span>
+        <span className="who">{name.split(" ")[0]}</span>
+        <time dateTime={i.updated}>{ago(i.updated)}</time>
+        <Pill s={i.status} />
+      </div>
+    </Link>
   );
 }
 
@@ -316,7 +388,12 @@ export default function Operations() {
     [expanded, setExpanded] = useState(false),
     [selected, setSelected] = useState(""),
     [fixIndex, setFixIndex] = useState(0),
-    [showAnalytics, setShowAnalytics] = useState(false);
+    [showAnalytics, setShowAnalytics] = useState(false),
+    [view, setView] = useState<"grid" | "list">(read("dashView", "grid"));
+  function changeView(v: "grid" | "list") {
+    save("dashView", v);
+    setView(v);
+  }
   if (pathname === "/maintenance") return <Maintenance />;
   const groups: Record<string, Incident[]> = {
     "Priority queue": active,
@@ -364,61 +441,86 @@ export default function Operations() {
     changeQueue(name);
     document.getElementById("incidentQueue")?.focus();
   }
-  type Metric = [string, number, typeof Monitor, string | (() => void)];
-  const metrics: Metric[] = [
-    ["Equipment", db.stats?.total ?? devices.length, Monitor, "/equipment"],
-    [
-      "Operational",
+  const operational =
       db.stats?.distribution.operational ??
-        devices.filter((e) => e.status === statuses[0]).length,
-      CheckCircle2,
-      () => setSelected(statuses[0]),
-    ],
-    [
-      "Active incidents",
-      db.stats?.active ?? active.length,
-      CircleAlert,
-      () => focusQueue(staff ? "Priority queue" : "Active"),
-    ],
+      devices.filter((e) => e.status === statuses[0]).length,
+    totalDevices = db.stats?.total ?? devices.length,
+    activeCount = db.stats?.active ?? active.length,
+    resolvedCount = db.stats?.resolved ?? resolved.length;
+  type Metric = {
+    label: string;
+    value: number;
+    note: string;
+    Icon: typeof Monitor;
+    tone: string;
+    action: string | (() => void);
+    meter?: number;
+  };
+  const metrics: Metric[] = [
+    {
+      label: staff ? "Equipment" : "Equipment in your lab",
+      value: totalDevices,
+      note: operational + " operational",
+      Icon: Monitor,
+      tone: "blue",
+      action: "/equipment",
+      meter: totalDevices ? operational / totalDevices : 0,
+    },
+    {
+      label: staff ? "Active incidents" : "My open reports",
+      value: activeCount,
+      note: staff
+        ? groups.Critical.length + " critical"
+        : active.filter((i) => !i.tech).length + " waiting for a technician",
+      Icon: CircleAlert,
+      tone: "red",
+      action: () => focusQueue(staff ? "Priority queue" : "Active"),
+    },
+    staff
+      ? {
+          label: "Awaiting verification",
+          value: groups.Verification.length,
+          note: jobs.length + " maintenance jobs open",
+          Icon: BadgeCheck,
+          tone: "amber",
+          action: () => focusQueue("Verification"),
+        }
+      : {
+          label: "Resolved",
+          value: resolvedCount,
+          note: "Closed with a recorded fix",
+          Icon: CheckCircle2,
+          tone: "green",
+          action: () => focusQueue("Resolved"),
+        },
+    {
+      label: "Verified fixes",
+      value: verified.length,
+      note: staff ? "Shared in lab memory" : "For equipment in your lab",
+      Icon: BookOpenCheck,
+      tone: "violet",
+      action: "/memory",
+    },
   ];
-  if (staff)
-    metrics.push(
-      [
-        "Critical",
-        groups.Critical.length,
-        TriangleAlert,
-        () => focusQueue("Critical"),
-      ],
-      [
-        "Verification",
-        groups.Verification.length,
-        BadgeCheck,
-        () => focusQueue("Verification"),
-      ],
-      ["Jobs", jobs.length, Wrench, "/maintenance"],
-    );
-  else
-    metrics.push([
-      "Resolved",
-      db.stats?.resolved ?? resolved.length,
-      BadgeCheck,
-      () => focusQueue("Resolved"),
-    ]);
-  if (admin)
-    metrics.push(
-      [
-        "Laboratories",
-        labs.filter((x) => !x.archived).length,
-        Building2,
-        "/laboratories",
-      ],
-      ["Users", users.length, Users, "/users"],
-    );
+  const hour = new Date().getHours(),
+    greeting =
+      hour < 12
+        ? "Good morning"
+        : hour < 18
+          ? "Good afternoon"
+          : "Good evening",
+    today = new Date().toLocaleDateString("en-GB", {
+      weekday: "long",
+      day: "numeric",
+      month: "long",
+    });
   return (
     <div className="dashboardView">
       <Head
-        title={"Welcome, " + user!.name.split(" ")[0]}
+        title={greeting + ", " + user!.name.split(" ")[0]}
         sub={
+          today +
+          " · " +
           user!.role +
           " workspace · " +
           (staff
@@ -429,42 +531,187 @@ export default function Operations() {
               ? lab.name + " · " + lab.location
               : "No laboratory")
         }
-      >
-        <Go to="/scan">
-          <ScanLine /> Scan QR
-        </Go>
-        <Go primary to="/incidents/new">
-          <Plus />
-          Report a problem
-        </Go>
-      </Head>
-      <div className="stats dashMetrics" data-size={metrics.length}>
-        {metrics.map(([label, count, Icon, action]) => {
+      />
+      <nav className="quick" aria-label="Quick actions">
+        {(
+          [
+            [
+              "/incidents/new",
+              "Report a problem",
+              "Log an equipment fault",
+              Plus,
+              "blue",
+            ],
+            [
+              "/scan",
+              "Scan QR",
+              "Open a workstation record",
+              ScanLine,
+              "green",
+            ],
+            staff
+              ? [
+                  "/maintenance",
+                  "Plan maintenance",
+                  "Schedule inspections",
+                  CalendarDays,
+                  "amber",
+                ]
+              : [
+                  "/troubleshooting",
+                  "Troubleshoot",
+                  "Guided repair steps",
+                  Stethoscope,
+                  "amber",
+                ],
+            [
+              "/memory",
+              "Search memory",
+              "Fixes that worked before",
+              BookOpenCheck,
+              "violet",
+            ],
+          ] as [string, string, string, typeof Plus, string][]
+        ).map(([to, title, text, Icon, tone]) => (
+          <Link key={to} to={to} className="quickCard">
+            <span className="quickIcon" data-tone={tone}>
+              <Icon />
+            </span>
+            <span className="grow">
+              <b>{title}</b>
+              <small>{text}</small>
+            </span>
+          </Link>
+        ))}
+      </nav>
+      <div className="kpis">
+        {metrics.map(({ label, value, note, Icon, tone, action, meter }) => {
           const content = (
             <>
-              <small>
-                <Icon />
+              <span className="kpiTop">
+                <span className="kpiIcon" data-tone={tone}>
+                  <Icon />
+                </span>
                 {label}
-              </small>
-              <strong>{count}</strong>
+              </span>
+              <strong>{value}</strong>
+              <small>{note}</small>
+              {meter !== undefined && (
+                <span className="kpiMeter" aria-hidden="true">
+                  <i style={{ width: Math.round(meter * 100) + "%" }} />
+                </span>
+              )}
             </>
           );
           return typeof action === "function" ? (
-            <button className="card" key={label} onClick={action}>
+            <button className="kpi" key={label} onClick={action}>
               {content}
             </button>
           ) : (
-            <Link className="card" key={label} to={action}>
+            <Link className="kpi" key={label} to={action}>
               {content}
             </Link>
           );
         })}
       </div>
+      <section
+        className="card incBoard dashQueue"
+        id="incidentQueue"
+        tabIndex={-1}
+        aria-labelledby="boardTitle"
+      >
+        <div className="boardHead">
+          <h3 id="boardTitle">
+            {staff ? "All incidents" : "My incidents"}
+            <span className="count">{rows.length}</span>
+          </h3>
+          <div className="boardTools">
+            <div className="viewToggle" role="group" aria-label="Layout">
+              <button
+                aria-label="Grid view"
+                aria-pressed={view === "grid"}
+                onClick={() => changeView("grid")}
+              >
+                <LayoutGrid />
+              </button>
+              <button
+                aria-label="List view"
+                aria-pressed={view === "list"}
+                onClick={() => changeView("list")}
+              >
+                <List />
+              </button>
+            </div>
+            <Select
+              label="Filter incident queue"
+              value={currentFilter}
+              set={changeQueue}
+              options={Object.entries(queues).map(([id, items]) => ({
+                id,
+                name: id + " (" + items.length + ")",
+              }))}
+            />
+          </div>
+        </div>
+        {!rows.length && (
+          <Empty
+            text={
+              staff
+                ? "No incidents in this queue."
+                : "You haven't reported any incidents."
+            }
+          />
+        )}
+        {view === "grid" ? (
+          <div className={"incGrid" + (expanded ? " expanded" : "")}>
+            {rows.slice(0, expanded ? undefined : 8).map((i) => (
+              <IncidentCard
+                key={i.id}
+                i={i}
+                reporter={users.find((u) => u.id === i.reporter)?.name}
+              />
+            ))}
+          </div>
+        ) : (
+          rows.slice(0, expanded ? undefined : 10).map((i) => (
+            <Link className="queueRow" key={i.id} to={"/incidents/" + i.id}>
+              <div>
+                <b>{i.title}</b>
+                <small>
+                  {i.eq} · {i.id} · {date(i.updated)}
+                </small>
+              </div>
+              <span className="urgency" data-level={i.severity}>
+                {i.severity}
+              </span>
+              <Pill s={i.status} />
+              <ChevronRight />
+            </Link>
+          ))
+        )}
+        <div className="boardFoot">
+          {rows.length > (view === "grid" ? 8 : 10) && (
+            <button
+              className="dashLink"
+              aria-expanded={expanded}
+              onClick={() => setExpanded(!expanded)}
+            >
+              {expanded
+                ? "Show fewer"
+                : "Show all " + rows.length + " incidents"}
+            </button>
+          )}
+          <Link className="dashLink" to="/incidents">
+            Incident history <ArrowRight />
+          </Link>
+        </div>
+      </section>
       <div className="dashColumns">
         <EquipmentStatus
           selected={selected}
           setSelected={setSelected}
           devices={devices}
+          recurring={staff ? recurring : []}
           to={!staff && lab ? "/laboratories/" + lab.id : "/equipment"}
         />
         <section className="card fixSample">
@@ -518,132 +765,78 @@ export default function Operations() {
           </div>
         </section>
       </div>
-      <div className="dashColumns workLists">
-        <section className="card dashQueue" id="incidentQueue" tabIndex={-1}>
+      <div className={"dashPair" + (staff ? "" : " single")}>
+        {staff && (
+          <section className="card compactList">
+            <div className="row spread">
+              <h3>Scheduled work</h3>
+              <Link className="dashLink" to="/maintenance">
+                Maintenance <ArrowRight />
+              </Link>
+            </div>
+            {!jobs.length && <Empty text="No upcoming maintenance." />}
+            {jobs
+              .sort((a, b) => a.date.localeCompare(b.date))
+              .slice(0, 4)
+              .map((j) => (
+                <Link to="/maintenance" key={j.id} className="miniRow">
+                  <span className="miniIcon">
+                    <CalendarDays />
+                  </span>
+                  <b>{j.eq}</b>
+                  <small>{date(j.date)}</small>
+                  <Pill s={j.status} />
+                </Link>
+              ))}
+          </section>
+        )}
+        <section className="card compactList">
           <div className="row spread">
-            <h3>
-              {staff ? "Incident queue" : "My incidents"}{" "}
-              <span>{rows.length}</span>
-            </h3>
-            <Select
-              label="Filter incident queue"
-              value={currentFilter}
-              set={changeQueue}
-              options={Object.entries(queues).map(([id, items]) => ({
-                id,
-                name: id + " (" + items.length + ")",
-              }))}
-            />
+            <h3>Recent sessions</h3>
+            <Link className="dashLink" to="/troubleshooting">
+              Troubleshooting <ArrowRight />
+            </Link>
           </div>
-          {!rows.length && (
-            <Empty
-              text={
-                staff
-                  ? "No incidents in this queue."
-                  : "You haven't reported any incidents."
-              }
-            />
+          {!sessions.length && (
+            <Empty text="No troubleshooting sessions yet." />
           )}
-          {rows.slice(0, expanded ? undefined : 10).map((i) => (
-            <Link className="queueRow" key={i.id} to={"/incidents/" + i.id}>
-              <div>
-                <b>{i.title}</b>
-                <small>
-                  {i.eq} · {i.id} · {date(i.updated)}
-                </small>
-              </div>
-              <span className="urgency" data-level={i.severity}>
-                {i.severity}
+          {sessions.map((i) => (
+            <Link
+              key={i.id}
+              className="miniRow"
+              to={"/troubleshooting/" + i.id}
+            >
+              <span className="miniIcon">
+                <Wrench />
               </span>
-              <Pill s={i.status} />
-              <ChevronRight />
+              <b>{i.eq}</b>
+              <small>{date(i.updated)}</small>
+              <span className="steps">
+                {i.steps.length} {i.steps.length === 1 ? "step" : "steps"}
+              </span>
             </Link>
           ))}
-          {rows.length > 10 && (
-            <button
-              className="dashLink"
-              aria-expanded={expanded}
-              onClick={() => setExpanded(!expanded)}
-            >
-              {expanded
-                ? "Show fewer"
-                : "Show all " + rows.length + " incidents"}
-            </button>
-          )}
-          <Link className="dashLink" to="/incidents">
-            Incident history <ArrowRight />
-          </Link>
         </section>
-        <div className="stack">
-          {staff && (
-            <>
-              <section className="card">
-                <div className="row spread">
-                  <h3>Scheduled work</h3>
-                  <Link className="dashLink" to="/maintenance">
-                    Maintenance <ArrowRight />
-                  </Link>
-                </div>
-                {!jobs.length && <Empty text="No upcoming maintenance." />}
-                {jobs
-                  .sort((a, b) => a.date.localeCompare(b.date))
-                  .slice(0, 5)
-                  .map((j) => (
-                    <Link to="/maintenance" key={j.id} className="item">
-                      <CalendarDays />
-                      <div className="grow">
-                        <b>{j.eq}</b>
-                        <small>{date(j.date)}</small>
-                      </div>
-                      <Pill s={j.status} />
-                    </Link>
-                  ))}
-              </section>
-              <section className="card">
-                <h3>Repeat reports</h3>
-                {!recurring.length && (
-                  <Empty text="No equipment has multiple reports." />
-                )}
-                {recurring.map((e) => (
-                  <Link className="item" key={e.id} to={"/equipment/" + e.id}>
-                    <b>{e.id}</b>
-                    <span
-                      className="reportBar"
-                      style={{ flexGrow: e.count / recurring[0].count }}
-                    />
-                    <small>{e.count} reports</small>
-                  </Link>
-                ))}
-              </section>
-            </>
-          )}
-          <section className="card">
-            <h3>Recent sessions</h3>
-            {!sessions.length && (
-              <Empty text="No troubleshooting sessions yet." />
-            )}
-            {sessions.map((i) => (
-              <Link key={i.id} className="item" to={"/troubleshooting/" + i.id}>
-                <div className="grow">
-                  <b>{i.eq}</b>
-                  <small>{date(i.updated)}</small>
-                </div>
-                {i.steps.length} {i.steps.length === 1 ? "step" : "steps"}{" "}
-                <ChevronRight />
-              </Link>
-            ))}
-          </section>
-        </div>
       </div>
       {admin && (
-        <>
-          <div className="row spread">
+        <section className="card overview">
+          <div className="overviewHead">
+            <span className="kpiIcon" data-tone="blue">
+              <Building2 />
+            </span>
+            <div className="grow">
+              <h3>Institution overview</h3>
+              <small>
+                {labs.filter((x) => !x.archived).length} laboratories ·{" "}
+                {users.length} people · charts across equipment and incidents
+              </small>
+            </div>
             <B
               variant="outline"
               aria-expanded={showAnalytics}
               onClick={() => setShowAnalytics(!showAnalytics)}
             >
-              {showAnalytics ? "Hide" : "Show"} institution overview
+              {showAnalytics ? "Hide charts" : "Show charts"}
             </B>
             <Go to="/analytics">
               Analytics <ArrowRight />
@@ -654,7 +847,7 @@ export default function Operations() {
               <Analytics compact />
             </Suspense>
           )}
-        </>
+        </section>
       )}
     </div>
   );
