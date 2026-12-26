@@ -13,6 +13,7 @@ from pydantic import ValidationError
 from .. import memory
 from ..config import DEFAULT_GEMINI_MODEL, settings
 from ..schemas import Observation, ReasoningOrder, Step, Workflow
+from . import setups
 
 log = logging.getLogger(__name__)
 
@@ -197,30 +198,43 @@ def baseline(incident):
     return candidates + ["support"]
 
 
-def plan(incident, asset, user, enabled, progress=None):
-    evidence = load_evidence(incident, asset, user, enabled)
-    return build_workflow(incident, asset, evidence, progress)
+def plan_evidence(db, incident, asset, user, enabled, setup):
+    if setup is None:
+        return load_evidence(incident, asset, user, enabled), {}
+    if not enabled:
+        return ("off", []), {}
+    # A provider briefing has no authoritative setup version. Never pass it to the ranker for tracked software.
+    current, previous = setups.observations(db, incident, setup, baseline(incident))
+    return ("retrieved" if current else "empty", []), {"confirmed": current, "outdated": previous}
 
 
-def comparison(incident, asset, user):
-    without_history = ("off", [])
-    with_history = load_evidence(incident, asset, user, True)
-    off = build_workflow(incident, asset, without_history)
-    on = build_workflow(incident, asset, with_history)
+def plan(incident, asset, user, enabled, *, db, setup):
+    evidence, history = plan_evidence(db, incident, asset, user, enabled, setup)
+    return build_workflow(incident, asset, evidence, setup=setups.view(setup), **history)
+
+
+def comparison(incident, asset, user, *, db, setup):
+    with_history, history = plan_evidence(db, incident, asset, user, True, setup)
+    profile = setups.view(setup)
+    off = build_workflow(incident, asset, ("off", []), setup=profile)
+    on = build_workflow(incident, asset, with_history, setup=profile, **history)
     if off.engine != on.engine:
-        off = build_workflow(incident, asset, without_history, local_only=True)
-        on = build_workflow(incident, asset, with_history, local_only=True)
+        off = build_workflow(incident, asset, ("off", []), local_only=True, setup=profile)
+        on = build_workflow(incident, asset, with_history, local_only=True, setup=profile, **history)
     return off, on
 
 
-def build_workflow(incident, asset, evidence, progress=None, *, local_only=False):
+def build_workflow(incident, asset, evidence, progress=None, *, local_only=False, setup=None, confirmed=None,
+                   outdated=()):
     progress = progress or {}
     status, briefs = evidence
     candidates = baseline(incident)
     available = [key for key in candidates if key not in progress]
     if "technician" in progress.values():
         available = ["support"] if "support" not in progress else []
+    confirmed = confirmed or {}
     findings = evidence_for(incident.category, available, briefs)
+    findings.update({key: ("equipment", record.result, record.verification) for key, record in confirmed.items()})
     ordering = gemini_order(incident, asset, available, briefs, progress) if available and not local_only else None
     steps = []
     observations = []
@@ -229,20 +243,27 @@ def build_workflow(incident, asset, evidence, progress=None, *, local_only=False
         key == "support",
     )):
         action = ACTIONS[key]
+        instructions = action.instructions
+        if setup and key == "python_interpreter":
+            instructions += f" The current lab-approved environment is {setup.environment}."
         source = "current_session" if progress else "current_issue"
         reason = CHECK_INSIGHTS[key]
         if key in findings:
             scope, result, verification = findings[key]
             source = f"{scope}_memory"
             reason = f"{action.title} previously {'worked' if result == 'worked' else 'did not work'} for this symptom category."
-            observations.append(Observation(action_id=key, result=result, observation=reason,
-                                            source=source, verification=verification))
+            record = confirmed.get(key)
+            if record:
+                reason = record.observation
+            observations.append(record or Observation(action_id=key, result=result, observation=reason,
+                                                        source=source, verification=verification))
             reason += " " + CHECK_INSIGHTS[key]
-        steps.append(Step(id=key, title=action.title, description=action.instructions, reason=reason, source=source,
+        steps.append(Step(id=key, title=action.title, description=instructions, reason=reason, source=source,
                           requires_technician=action.technician))
     return Workflow(issue_summary=technical_summary(incident, asset), memory_status=status,
                     engine="gemini" if ordering else "local", relevant_observations=observations, steps=steps,
-                    escalation_required=not steps or all(step.requires_technician for step in steps))
+                    escalation_required=not steps or all(step.requires_technician for step in steps),
+                    software_setup=setup, outdated_observations=list(outdated))
 
 
 def observation_text(incident, asset, outcome, scope):

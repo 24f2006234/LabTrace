@@ -2,7 +2,7 @@
 
 **Operational memory for shared lab equipment** · Studio1 Buildathon · PS-06 Open Innovation
 
-LabTrace helps students and technicians troubleshoot shared lab equipment. Each workstation keeps a history of reported problems, attempted fixes and confirmed repairs. When a problem returns, Geniffy retrieves relevant outcomes and Gemini uses that evidence to rank approved checks.
+LabTrace helps students and technicians troubleshoot shared lab equipment. Each workstation keeps a history of reported problems, attempted fixes and confirmed repairs. When a problem returns, LabTrace retrieves relevant outcomes and ranks approved checks. It can use Geniffy for shared memory and Gemini for ranking.
 
 On **PC-07**, a student finds that switching to a rear USB port fixes an Arduino upload problem. The next student with the same symptom can see that result and try the rear port first.
 
@@ -64,12 +64,23 @@ The administrator dashboard shows equipment availability, the incident queue and
 
 The tracker counts successful and failed attempts and measures elapsed time from report to resolution, including waits. Slower results are shown too. These are observational comparisons. They cannot establish causation or identify the exact source report from a matching action alone. [Matching logic](frontend/src/features/memory/impact.ts) · [Tests](frontend/tests/unit/impact.test.ts)
 
+## Demo a fix that needs re-verification
+
+This walkthrough uses the signed-in workspace on a synthetic database. It works with the local planner and no provider keys.
+
+1. Sign in as a technician. Open **Equipment → PC-03 → Specifications → Record software setup**. Save `lab-cv-v1`, Python `3.11` and `opencv-python==4.10.0.84` as a course package.
+2. As a student, report `Python in VS Code: ModuleNotFoundError: No module named 'cv2'` under **Software**. Start troubleshooting, select **Select the project interpreter**, enable **Share confirmed outcome with equipment memory**, and mark it **Successful** after confirming the script runs with the approved interpreter.
+3. Sign in as a second student and report the same problem on PC-03. Use **Compare memory ON / OFF**. With the local planner, the interpreter check moves ahead of restarting the application. The evidence shows the verification role, date and setup version linked to the outcome.
+4. As the technician, update the same workstation to `lab-cv-v2` and Python `3.12`. Run the comparison again. The earlier fix appears as **Previous setup · Needs re-verification** and stops influencing the order. A new confirmed and shared outcome can establish the fix for version 2.
+
+Technicians enter the lab-approved environment, Python version and course packages manually. The equipment database stores those revisions alongside existing PC specifications. It links each confirmed software outcome to the revision used by the workflow. To add the second synthetic student, use **Admin → Users → Add user**. [Local setup](docs/SETUP.md)
+
 ## How Gemini helps
 
 In the [signed-in workspace](https://labtrace-eight.vercel.app/sign-in?live), open an unresolved incident, select **Troubleshoot** and generate a workflow. Look for **Gemini ranking** above the recommended actions.
 
 1. **LabTrace** selects approved checks for the symptom. For a USB disconnect, these include reconnecting the device, checking the cable and testing a rear port.
-2. **Gemini** ranks those checks using the reported symptoms, equipment specifications, operating system and any supplied session results. With memory on, it also receives available Geniffy equipment and lab briefings. Memory off skips historical retrieval but can still use Gemini.
+2. **Gemini** ranks those checks using the reported symptoms, equipment specifications, operating system and any supplied session results. With memory on, it also receives available Geniffy equipment and lab briefings for workflows without versioned software evidence. On tracked software workflows, the server ranks applicable shared outcomes from its database. Memory off skips historical retrieval but can still use Gemini.
 3. **The server** validates that each approved action appears exactly once. It applies technician restrictions and prioritizes relevant past successes over failures within each safety group. The **What this checks** explanations come from the reviewed catalogue. For example, if the same cable and device work at the rear, the original port may be faulty.
 
 The [planner](backend/app/services/planner.py) defaults to `gemini-3.5-flash-lite`. A missing key, unavailable model or invalid ranking triggers **Local ranking**. If only one side of a comparison falls back, both sides use local ordering.

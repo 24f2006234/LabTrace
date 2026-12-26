@@ -41,6 +41,7 @@ import {
 } from "../components/ui";
 import { Missing } from "../layouts/Shell";
 import { Floor, Info } from "../components/Floor";
+import { SoftwareSetup } from "../components/SoftwareSetup";
 function Edit({
   item,
   close,
@@ -601,9 +602,12 @@ function Detail({ e }: { e: Equipment }) {
                 </>
               )}
             </>,
-            <p>
-              {e.name} · {e.spec}
-            </p>,
+            <>
+              <p>{e.name} · {e.spec}</p>
+              {live && e.asset && (
+                <SoftwareSetup key={e.asset.id} assetId={e.asset.id} canEdit={!!staff && !e.archived} />
+              )}
+            </>,
             <IncidentRows ids={rows.map((i) => i.id)} />,
             jobs.length ? (
               jobs.map((j) => (

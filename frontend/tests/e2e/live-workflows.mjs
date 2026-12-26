@@ -1,16 +1,12 @@
 import { chromium } from "playwright";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
 const baseURL = process.env.LABTRACE_SYNTHETIC_URL;
 assert.match(
   baseURL ?? "",
   /^http:\/\/127\.0\.0\.1:\d+$/,
   "Use scripts/test_fullstack.py",
 );
-const password = readFileSync(
-  new URL("../../../backend/seed.py", import.meta.url),
-  "utf8",
-).match(/passwords.hash\("([^"]+)"/)[1];
+const password = "LabTrace-Demo2026!";
 const browser = await chromium.launch({
   channel: process.env.BROWSER_CHANNEL || "msedge",
 });
@@ -97,6 +93,31 @@ async function report(title) {
   await click("View incident");
   await text(title).waitFor();
   await text("fixture.txt").waitFor();
+  return new URL(p.url()).pathname;
+}
+
+async function saveSoftwareSetup(environment, python, version) {
+  await route("/equipment/PC-03");
+  await click("Specifications");
+  await click(version === 1 ? "Record software setup" : "Update software setup");
+  await field("Approved Python environment").fill(environment);
+  await field("Python version").fill(python);
+  await field("Course packages, one per line").fill("opencv-python==4.10.0.84");
+  await click("Save software setup");
+  await p.getByText(`Setup v${version} · Verified`, { exact: false }).waitFor();
+}
+
+async function softwareReport(title) {
+  await route("/incidents/new?eq=PC-03");
+  await click("Continue");
+  await field("Incident title").fill(title);
+  await field("Symptom description").fill("Python in VS Code: ModuleNotFoundError: No module named 'cv2'");
+  await p.locator("select[name=category]").selectOption("Software");
+  await p.locator("input[type=datetime-local]").fill("2026-01-01T09:00");
+  await click("Continue");
+  await click("Continue");
+  await click("Submit incident");
+  await click("Start troubleshooting");
   return new URL(p.url()).pathname;
 }
 try {
@@ -209,17 +230,17 @@ try {
     for (const [label, n] of Object.entries({
       Equipment: stats.total,
       "Active incidents": stats.active,
-      Operational: stats.distribution.operational,
-      Users: 3,
-      Laboratories: 1,
     })) {
       const cell = p
-        .locator(".stats")
-        .first()
-        .locator(".card")
+        .locator(".kpis .kpi")
         .filter({ has: p.getByText(label, { exact: true }) });
       assert.equal(await cell.locator("strong").innerText(), String(n));
     }
+    await text(`${stats.distribution.operational} operational`).waitFor();
+    const workspace = await (await p.request.get("/api/workspace")).json();
+    const labs = await (await p.request.get("/api/laboratories")).json();
+    assert.equal(workspace.users.length, 3);
+    assert.equal(labs.length, 1);
     await route("/notifications");
     await click("Mark all as read");
     await text("All read").waitFor();
@@ -260,7 +281,7 @@ try {
     await click("Save profile");
     await text("Changes saved").waitFor();
     await route("/dashboard");
-    await text("Welcome, Synthetic").waitFor();
+    await p.getByRole("heading", { name: /^Good (morning|afternoon|evening), Synthetic$/ }).waitFor();
     await route("/laboratories");
     await p.locator("main a.card").first().click();
     await p.getByRole("button", { name: /PC-07/ }).first().waitFor();
@@ -273,8 +294,38 @@ try {
     await route("/incidents");
     await text("No matching records").waitFor();
     await logout();
+    await login("technician");
+    await saveSoftwareSetup("lab-cv-v1", "3.11", 1);
+    await logout();
+    await login("student");
+    await softwareReport("Software setup test, first student");
+    await p.getByRole("button", { name: /Generate workflow/ }).click();
+    await p.getByRole("button", { name: /Select the project interpreter/ }).click();
+    await field("Share confirmed outcome with equipment memory").check();
+    await p.getByRole("button", { name: "Successful", exact: true }).click();
+    await text("Review incident · Resolved").waitFor();
+    await logout();
+    await login("synthetic");
+    const software = await softwareReport("Software setup test, second student");
+    await click("Compare memory ON / OFF");
+    const off = p.getByRole("region", { name: "Memory OFF", exact: true });
+    const on = p.getByRole("region", { name: "Memory ON", exact: true });
+    await off.getByText("1. Restart the affected application", { exact: true }).waitFor();
+    await on.getByText("1. Select the project interpreter", { exact: true }).waitFor();
+    await on.getByText("Confirmed on the current setup", { exact: true }).waitFor();
+    await logout();
+    await login("technician");
+    await saveSoftwareSetup("lab-cv-v2", "3.12", 2);
+    await logout();
+    await login("synthetic");
+    await route(software);
+    await click("Compare memory ON / OFF");
+    await on.getByText("1. Restart the affected application", { exact: true }).waitFor();
+    await on.getByText("Previous setup · Needs re-verification", { exact: true }).waitFor();
+    await on.getByText(/Current software setup.*lab-cv-v2/).waitFor();
+    await logout();
     console.log(
-      "Live role, QR, workflow, maintenance, layout and dashboard checks passed",
+      "Live role, QR, workflow, maintenance, layout and versioned software checks passed",
     );
   }
   assert.deepEqual(errors, []);

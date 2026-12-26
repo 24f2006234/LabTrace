@@ -26,6 +26,7 @@ The live UI starts empty. Authenticated failures show an error or a new login pr
 | laboratories, equipment | Organisation owns labs. A device has a laboratory, position and lab-unique code. QR links use the immutable database ID. |
 | incidents, troubleshooting_sessions | The reporter owns the incident. Sessions reference the incident and the account that can record outcomes. |
 | outcomes, memory_events | One recorded result per action and session. Each consented destination has a separate event with a stable source key. |
+| software_setups, outcome_software_setups | Staff-confirmed revisions of a workstation's approved Python environment, version, packages and verification date. Confirmed software outcomes reference the revision used by the workflow. |
 | account_settings, lab_layouts, archived_assets | New optional side tables for profile flags, read markers, lab layout and soft archival. |
 | incident_details, incident_activity, work_orders | New supplemental report fields, assignment, scoped evidence and comments, scheduled work and findings. |
 
@@ -33,7 +34,7 @@ The [migration](../backend/migrate.py) uses the existing engine. No historical m
 
 ## Troubleshooting and evidence
 
-[The planner](../backend/app/services/planner.py) ranks only approved actions. Memory OFF receives no historical briefing. ON retrieves equipment and lab evidence using organisation and asset IDs from authorised records. Both use the same baseline and engine fallback. The browser displays the actual engine and retrieval state. Assistant search, text/log parsing, compatibility matching and scoring are local rules. Raw provider context is rendered as text. It cannot create an executable step.
+[The planner](../backend/app/services/planner.py) ranks only approved actions. Memory OFF receives no historical briefing. ON retrieves Geniffy equipment and lab evidence using organisation and asset IDs from authorised records. For a software workflow on a workstation with a setup, the planner uses shared local outcomes for that workstation and category and checks their setup versions before ranking. It shows prior successful outcomes separately when their setup is outdated or was never recorded. An open workflow on an earlier setup must be regenerated before recording a new outcome. Both modes use the same baseline and engine fallback. The browser displays the actual engine and retrieval state. Assistant search, text/log parsing, compatibility matching and scoring are local rules. Raw provider context is rendered as text. It cannot create an executable step.
 
 [The outcome service](../backend/app/services/events.py) queues only confirmed worked or failed results for the requested destinations. Lab publishing additionally requires successful staff repair and equipment sharing. Private memory is scoped to the signed-in account. Freeform comments, attachments and identities are excluded from generated Geniffy observations. Review technical identifiers, questions and confirmed corrections for personal data before submitting. Gemini may receive technical symptoms and asset specifications if enabled.
 

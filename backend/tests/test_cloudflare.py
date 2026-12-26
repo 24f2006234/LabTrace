@@ -1,5 +1,7 @@
 import json
+import sqlite3
 import time
+from contextlib import closing
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -19,9 +21,17 @@ from seed import seed
 
 def test_d1_schema():
     root = Path(__file__).resolve().parents[2] / "cloudflare"
-    tables, sql = generate()
+    tables, schemas = generate()
     assert json.loads((root / "tables.json").read_text()) == tables
-    assert (root / "migrations/0001_labtrace.sql").read_text() == sql
+    for name, sql in schemas.items():
+        assert (root / "migrations" / name).read_text() == sql
+    with closing(sqlite3.connect(":memory:")) as db:
+        db.execute("PRAGMA foreign_keys = ON")
+        for migration in sorted((root / "migrations").glob("*.sql")):
+            db.executescript(migration.read_text())
+        for table, columns in tables.items():
+            cursor = db.execute(f'SELECT * FROM "{table}"')
+            assert {column[0] for column in cursor.description} == set(columns)
 
 
 def test_d1_commit_and_conflict(monkeypatch):

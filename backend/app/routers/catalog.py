@@ -7,10 +7,12 @@ from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 
 from ..auth import Actor, COOKIE, DUMMY_HASH, Db, enabled, passwords, public_user, require, sign_in, token_hash
-from ..models import Equipment, Incident, IncidentDetails, Laboratory, LoginSession, MemoryEvent, TroubleshootingOutcome, TroubleshootingSession, User, utcnow
 from ..config import settings
-from ..schemas import AccountRole, EquipmentInput, HealthUpdate, IncidentInput, Login, Registration
-from ..services import access, cloudflare_access, registration, workspace
+from ..models import Equipment, Incident, IncidentDetails, Laboratory, LoginSession, MemoryEvent, TroubleshootingOutcome, TroubleshootingSession, User, utcnow
+from ..schemas import (
+    AccountRole, EquipmentInput, HealthUpdate, IncidentInput, Login, Registration, SoftwareSetupInput, SoftwareSetupView,
+)
+from ..services import access, cloudflare_access, registration, setups, workspace
 
 router = APIRouter()
 
@@ -115,6 +117,19 @@ def set_health(asset_id: str, body: HealthUpdate, db: Db, user: Actor):
     asset.status = body.status
     db.commit()
     return access.asset_view(asset)
+
+
+@router.get("/equipment/{asset_id}/software-setup", response_model=SoftwareSetupView | None)
+def software_setup(asset_id: str, db: Db, user: Actor):
+    asset = access.equipment(db, user, asset_id)
+    return setups.view(setups.current(db, asset.id))
+
+
+@router.patch("/equipment/{asset_id}/software-setup", response_model=SoftwareSetupView)
+def update_software_setup(asset_id: str, body: SoftwareSetupInput, db: Db, user: Actor):
+    require(user, "technician", "admin")
+    asset = workspace.active_asset(db, user, asset_id)
+    return setups.view(setups.save(db, asset, body))
 
 
 @router.get("/incidents")

@@ -68,6 +68,15 @@
     "created_at",
     "resolved_at"
   ],
+  "software_setups": [
+    "id",
+    "equipment_id",
+    "version",
+    "environment",
+    "python_version",
+    "packages",
+    "verified_at"
+  ],
   "work_orders": [
     "id",
     "equipment_id",
@@ -119,5 +128,9 @@
     "source_id",
     "status",
     "created_at"
+  ],
+  "outcome_software_setups": [
+    "outcome_id",
+    "setup_id"
   ]
 }

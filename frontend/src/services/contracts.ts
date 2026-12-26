@@ -29,6 +29,13 @@ export type Asset = {
   status: Health;
   position: number;
 };
+export type SoftwareSetup = {
+  version: number;
+  environment: string;
+  python_version: string;
+  packages: string[];
+  verified_at: string;
+};
 export type Report = {
   id: string;
   user_id: string;
@@ -65,16 +72,24 @@ export type Event = {
   created_at: string;
 };
 export type Feed = { briefing: string; status: string; events: Event[] };
+export type WorkflowObservation = {
+  action_id: string;
+  source: string;
+  observation: string;
+  verification: string;
+  outcome_id?: string | null;
+  recorded_at?: string | null;
+  setup_version?: number | null;
+  environment?: string | null;
+};
 export type Workflow = {
   engine: "local" | "gemini";
   memory_status: string;
   issue_summary: string;
   escalation_required: boolean;
-  relevant_observations: {
-    source: string;
-    observation: string;
-    verification: string;
-  }[];
+  relevant_observations: WorkflowObservation[];
+  outdated_observations?: WorkflowObservation[];
+  software_setup?: SoftwareSetup | null;
   steps: {
     id: string;
     title: string;
@@ -86,6 +101,7 @@ export type Workflow = {
 };
 export type Session = Omit<Summary, "mine"> & {
   workflow: Workflow;
+  setup_changed?: boolean;
   outcomes: Outcome[];
   memory_events: Event[];
 };

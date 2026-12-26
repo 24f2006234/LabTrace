@@ -4,9 +4,12 @@ from pathlib import Path
 from sqlalchemy import inspect
 
 from app.database import Base, engine
-from app.models import AccountSettings, Activity, ArchivedAsset, IncidentDetails, LabLayout, PublicDemo, WorkOrder
+from app.models import (
+    AccountSettings, Activity, ArchivedAsset, IncidentDetails, LabLayout, OutcomeSetup, PublicDemo, SoftwareSetup, WorkOrder,
+)
 
-ADDITIONS = (AccountSettings, Activity, ArchivedAsset, IncidentDetails, LabLayout, WorkOrder, PublicDemo)
+ADDITIONS = (AccountSettings, Activity, ArchivedAsset, IncidentDetails, LabLayout, WorkOrder, PublicDemo,
+             SoftwareSetup, OutcomeSetup)
 
 
 def migrate(target):

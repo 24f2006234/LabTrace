@@ -107,6 +107,7 @@ class RepairInput(BaseModel):
     feedback: str = Field(default="", max_length=500)
     share_technical_outcome: bool = False
     publish_to_lab: bool = False
+    setup_version: int | None = Field(default=None, ge=0)
 
 
 class Query(BaseModel):
@@ -135,12 +136,40 @@ class EquipmentInput(HealthUpdate):
     position: int = Field(ge=0, le=99)
 
 
+Package = Annotated[str, StringConstraints(
+    strip_whitespace=True, max_length=100, pattern=r"^[A-Za-z0-9][A-Za-z0-9_.-]*(==[A-Za-z0-9][A-Za-z0-9+_.!-]*)?$",
+)]
+
+
+class SoftwareSetupFields(BaseModel):
+    environment: Annotated[str, StringConstraints(
+        strip_whitespace=True, max_length=80, pattern=r"^[A-Za-z0-9.][A-Za-z0-9_.-]*$",
+    )]
+    python_version: Annotated[str, StringConstraints(
+        strip_whitespace=True, max_length=32, pattern=r"^[0-9]+\.[0-9]+(\.[0-9]+)?$",
+    )]
+    packages: list[Package] = Field(default_factory=list, max_length=20)
+
+
+class SoftwareSetupInput(SoftwareSetupFields):
+    expected_version: int = Field(ge=0)
+
+
+class SoftwareSetupView(SoftwareSetupFields):
+    version: int
+    verified_at: datetime
+
+
 class Observation(BaseModel):
     action_id: str
     result: Literal["worked", "failed"]
     observation: str
     source: Literal["equipment_memory", "lab_memory"]
     verification: Literal["user_confirmed", "technician_verified", "historical_observation"]
+    outcome_id: str | None = None
+    recorded_at: datetime | None = None
+    setup_version: int | None = None
+    environment: str | None = None
 
 
 class Step(BaseModel):
@@ -159,6 +188,8 @@ class Workflow(BaseModel):
     relevant_observations: list[Observation]
     steps: list[Step]
     escalation_required: bool
+    software_setup: SoftwareSetupView | None = None
+    outdated_observations: list[Observation] = Field(default_factory=list)
 
 
 class ReasoningOrder(BaseModel):

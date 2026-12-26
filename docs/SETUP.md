@@ -43,6 +43,8 @@ On Unix, use `python3 -m venv .venv`, `.venv/bin/python -m pip install -r backen
 
 If you have an existing database, leave it in place and skip the seed step. The launcher first runs [migrate.py](../backend/migrate.py) from backend/. It checks for the eight original tables, refuses a missing file or unexpected schema, then creates only missing supplemental tables. There is no automatic seed, table replacement, backfill or change to existing columns. Back up an existing database while stopped before first launch.
 
+For an existing hosted PostgreSQL deployment, run `backend/migrate.py` with the deployment's `DATABASE_URL` before serving the updated API. The migration adds the software setup and outcome-link tables. Earlier outcomes keep their original data and carry no setup version.
+
 For a separate empty installation only, use a fresh terminal with a **new** synthetic database path. Do not run this block for the supplied application.
 
 ```powershell

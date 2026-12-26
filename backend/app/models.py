@@ -64,6 +64,18 @@ class Equipment(Identity, Base):
     position: Mapped[int]
 
 
+class SoftwareSetup(Identity, Base):
+    __tablename__ = "software_setups"
+    __table_args__ = (UniqueConstraint("equipment_id", "version"),)
+
+    equipment_id: Mapped[str] = mapped_column(ForeignKey("equipment.id"))
+    version: Mapped[int]
+    environment: Mapped[str]
+    python_version: Mapped[str]
+    packages: Mapped[list[str]] = mapped_column(JSON)
+    verified_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
 class Incident(Identity, Base):
     __tablename__ = "incidents"
     equipment_id: Mapped[str] = mapped_column(ForeignKey("equipment.id"), index=True)
@@ -97,6 +109,13 @@ class TroubleshootingOutcome(Identity, Base):
     feedback: Mapped[str]
     verification: Mapped[str]
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
+class OutcomeSetup(Base):
+    __tablename__ = "outcome_software_setups"
+
+    outcome_id: Mapped[str] = mapped_column(ForeignKey("outcomes.id"), primary_key=True)
+    setup_id: Mapped[str] = mapped_column(ForeignKey("software_setups.id"))
 
 
 class MemoryEvent(Identity, Base):

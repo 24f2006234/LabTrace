@@ -20,6 +20,8 @@ Base path `/api`. See [OpenAPI](http://127.0.0.1:8000/docs) for request schemas 
 | Assets / pages/Operations | POST /laboratories/{id}/equipment | asset_code, name, equipment_type, manufacturer, model, operating_system, specifications, position, status → Asset | Admin |
 | Assets / new | PATCH /equipment/{id} | name, laboratory_id, equipment_type, status, optional description and archive flag → Asset | Admin |
 | Assets / pages/Operations | PATCH /equipment/{id}/status | status → Asset | Staff |
+| Equipment specifications | GET /equipment/{id}/software-setup | Empty → current environment, Python version, packages, verification date and version, or null | Member |
+| Equipment specifications | PATCH /equipment/{id}/software-setup | environment, python_version, packages and expected_version → current setup. Send expected_version 0 for the first setup. | Staff |
 | Cases / pages/Incidents | GET /incidents | Optional lab_id and offset → newest first, 100 reports per page | Member |
 | Cases / pages/Incidents | POST /incidents | equipment_id, symptoms, category, severity and optional details → Report | Member |
 | Cases, Analyzer / new | PATCH /incidents/{id} | comment or evidence, and staff-only technician_id, severity or status → Report | Member with incident access |
@@ -29,10 +31,10 @@ Base path `/api`. See [OpenAPI](http://127.0.0.1:8000/docs) for request schemas 
 | Operations / pages/Incidents | GET /maintenance/queue | Optional lab_id → incidents, equipment, recurring | Staff |
 | Operations, Health / new | POST /maintenance/jobs, PATCH /maintenance/jobs/{id} | equipment_id, technician_id, date, note, status → id | Staff |
 | LiveMemory / pages/Incidents | POST /troubleshooting/start | incident_id, memory_enabled → Session | Member with incident access |
-| LiveMemory / pages/Incidents | GET /troubleshooting/{id} | Empty → Session with workflow, outcomes and visible events | Owner or staff |
+| LiveMemory / pages/Incidents | GET /troubleshooting/{id} | Empty → Session with workflow, outcomes, visible events and setup_changed | Owner or staff |
 | LiveMemory / pages/Incidents | POST /troubleshooting/compare | incident_id → off, on, changed | Member with incident access |
 | LiveMemory / pages/Incidents | POST /troubleshooting/{id}/outcomes | action_id, result, feedback, share_technical_outcome, save_private → Session | Session owner, technician-only checks enforced |
-| LiveMemory / pages/Incidents | POST /maintenance/{incident}/repair | approved action_id, worked/failed result, feedback, share_technical_outcome, publish_to_lab → Session | Staff |
+| LiveMemory / pages/Incidents | POST /maintenance/{incident}/repair | approved action_id, worked/failed result, feedback, share_technical_outcome, publish_to_lab, optional setup_version → Session | Staff |
 | LiveMemory / layouts/Shell | GET /memory/status | Empty → connected, unavailable or unconfigured status | Member |
 | LiveMemory / pages/Memory | GET /memory/equipment/{id}, GET /memory/me | Empty → status, briefing, events | Authorised equipment or self |
 | LiveMemory / pages/Memory | POST /memory/equipment/{id}/query | question → scope, context | Member |

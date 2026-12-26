@@ -4,13 +4,14 @@ import { BrainCircuit } from "lucide-react";
 import { message, request } from "../../services/api";
 import { result } from "../../services/workspace";
 import { refresh, useLab } from "../../stores/workspace";
-import { B, Go, Pill, Select, Empty } from "../../components/ui";
+import { B, Go, Pill, Select, Empty, date } from "../../components/ui";
 import { done, type Incident } from "../../domain/models";
 import type {
   Comparison,
   Session,
   Feed,
   Workflow,
+  WorkflowObservation,
   Event,
 } from "../../services/contracts";
 import { Copilot } from "../ai/Copilot";
@@ -82,23 +83,48 @@ function Processing({
     </>
   );
 }
-function Observations({ plan }: { plan: Workflow }) {
+function Observations({ plan, historical = false }: { plan: Workflow; historical?: boolean }) {
+  const setup = plan.software_setup;
   return (
     <>
       <small>
         {plan.engine === "gemini" ? "Gemini" : "Local catalogue"} · Memory{" "}
         {plan.memory_status}
       </small>
-      {plan.relevant_observations.map((o, k) => (
-        <div className="recall" key={k}>
-          {o.observation}
-          <small>
-            {o.source.replaceAll("_", " ")} ·{" "}
-            {o.verification.replaceAll("_", " ")}
-          </small>
-        </div>
+      {setup && (
+        <p><strong>{historical ? "Workflow software setup" : "Current software setup"}</strong> · v{setup.version} · {setup.environment} · Python {setup.python_version}</p>
+      )}
+      {plan.relevant_observations.map((o) => (
+        <ObservationCard key={o.action_id} observation={o} historical={historical} />
+      ))}
+      {plan.outdated_observations?.map((o) => (
+        <ObservationCard key={o.outcome_id ?? o.action_id} observation={o} outdated />
       ))}
     </>
+  );
+}
+
+function ObservationCard({ observation: o, outdated = false, historical = false }: {
+  observation: WorkflowObservation;
+  outdated?: boolean;
+  historical?: boolean;
+}) {
+  return (
+    <div className="recall stack">
+      {outdated ? (
+        <strong>{o.setup_version ? "Previous setup" : "Setup not recorded"} · Needs re-verification</strong>
+      ) : o.outcome_id ? (
+        <strong>{historical ? "Confirmed on the workflow’s setup" : "Confirmed on the current setup"}</strong>
+      ) : null}
+      <span>{o.observation}</span>
+      <small>
+        {o.outcome_id ? "Local equipment memory" : o.source.replaceAll("_", " ")} ·{" "}
+        {o.verification.replaceAll("_", " ")}
+        {o.recorded_at && ` · ${date(o.recorded_at)}`}
+        {o.setup_version && ` · Setup v${o.setup_version} · ${o.environment}`}
+      </small>
+      {outdated && <small>Excluded from this checklist’s ranking until confirmed on the current setup.</small>}
+    </div>
   );
 }
 
@@ -137,7 +163,7 @@ export function LivePlan({ i, memory }: { i: Incident; memory: boolean }) {
     return () => controller.abort();
   }, [id, version, summary?.state]);
   const active = session?.id === id ? session : undefined;
-  const plan = active?.workflow,
+  const plan = active?.setup_changed ? undefined : active?.workflow,
     steps = plan?.steps ?? [],
     step = steps.find((s) => s.id === selected) ?? steps[0];
   const editable =
@@ -225,6 +251,9 @@ export function LivePlan({ i, memory }: { i: Incident; memory: boolean }) {
         ) : id && !active ? (
           <p>Loading session…</p>
         ) : null}
+        {active?.setup_changed && (
+          <p role="alert">The workstation software setup has changed. Start a new workflow to use the current setup.</p>
+        )}
         {active && plan && (
           <>
             <p>{plan.issue_summary}</p>
@@ -361,7 +390,7 @@ export function LivePlan({ i, memory }: { i: Incident; memory: boolean }) {
                                 feedback: note,
                                 share_technical_outcome: share,
                                 ...(repair
-                                  ? { publish_to_lab: lab && share }
+                                  ? { publish_to_lab: lab && share, setup_version: plan.software_setup?.version ?? 0 }
                                   : { save_private: personal }),
                               },
                             ),
@@ -381,12 +410,12 @@ export function LivePlan({ i, memory }: { i: Incident; memory: boolean }) {
       </section>
       <section className="card stack">
         <h3>
-          <BrainCircuit /> Geniffy
+          <BrainCircuit /> {plan?.software_setup || comparison?.on.software_setup ? "Troubleshooting evidence" : "Geniffy"}
         </h3>
         {plan && (
           <>
-            <Observations plan={plan} />
-            {!plan.relevant_observations.length && (
+            <Observations plan={plan} historical={active?.state !== "active"} />
+            {!plan.relevant_observations.length && !plan.outdated_observations?.length && (
               <Empty text="No supporting observations" />
             )}
           </>
@@ -414,17 +443,19 @@ export function LivePlan({ i, memory }: { i: Incident; memory: boolean }) {
         {comparison && (
           <>
             <p>{comparison.changed ? "Order changed" : "Same order"}</p>
-            {(["off", "on"] as const).map((mode) => (
-              <div key={mode}>
-                <h3>Memory {mode.toUpperCase()}</h3>
-                <Observations plan={comparison[mode]} />
-                {comparison[mode].steps.map((s, n) => (
-                  <p key={s.id}>
-                    {n + 1}. {s.title}
-                  </p>
-                ))}
-              </div>
-            ))}
+            <div className="grid gap-4 md:grid-cols-2">
+              {(["off", "on"] as const).map((mode) => (
+                <section key={mode} aria-label={`Memory ${mode.toUpperCase()}`} className="card stack min-w-0">
+                  <h3>Memory {mode.toUpperCase()}</h3>
+                  {comparison[mode].steps.map((s, n) => (
+                    <p key={s.id} className={n === 0 ? "font-semibold" : undefined}>
+                      {n + 1}. {s.title}
+                    </p>
+                  ))}
+                  <Observations plan={comparison[mode]} />
+                </section>
+              ))}
+            </div>
           </>
         )}
       </section>
